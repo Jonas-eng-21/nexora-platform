@@ -65,10 +65,10 @@ nexora:
       # Hipótese técnica a validar, não resultado científico.
       semantic-weight: 20
       # Restrição a contas autorizadas (camada gratuita da Gemini API usa o conteúdo para melhorar produtos do Google):
-      # só e-mails exatos de GEMINI_ALLOWED_EMAILS (separados por vírgula) têm texto enviado ao provedor.
+      # só os IDs de conta de GEMINI_ALLOWED_USER_IDS (UUIDs separados por vírgula) têm texto enviado ao provedor.
       access:
         restrict-to-allowlist: ${GEMINI_RESTRICT_TO_ALLOWLIST:false}
-        allowed-emails: ${GEMINI_ALLOWED_EMAILS:}
+        allowed-user-ids: ${GEMINI_ALLOWED_USER_IDS:}
       timeout: 10s
       max-attempts: 2
       retry-backoff: 500ms

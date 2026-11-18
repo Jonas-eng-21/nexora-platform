@@ -41,7 +41,7 @@ import br.com.nexora.users.repository.UserRepository;
 		"nexora.matching.semantic.model=" + SemanticTestConfig.MODEL,
 		"nexora.matching.semantic.dimensions=" + SemanticTestConfig.DIMENSIONS,
 		"nexora.matching.semantic.access.restrict-to-allowlist=true",
-		"nexora.matching.semantic.access.allowed-emails=",
+		"nexora.matching.semantic.access.allowed-user-ids=",
 		"GEMINI_API_KEY=test-key-not-real" })
 @Import(SemanticTestConfig.class)
 @Transactional
