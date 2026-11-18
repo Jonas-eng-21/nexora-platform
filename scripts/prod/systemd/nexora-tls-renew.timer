@@ -1,0 +1,8 @@
+[Unit]
+Description=Renovação TLS do Nexora (2x ao dia)
+[Timer]
+OnCalendar=*-*-* 03,15:17:00
+RandomizedDelaySec=900
+Persistent=true
+[Install]
+WantedBy=timers.target

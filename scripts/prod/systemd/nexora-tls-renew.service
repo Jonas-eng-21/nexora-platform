@@ -1,0 +1,9 @@
+[Unit]
+Description=Renovar certificados TLS do Nexora
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+User=nexora-admin
+WorkingDirectory=/opt/nexora/app
+ExecStart=/opt/nexora/app/scripts/prod/tls-renew.sh
