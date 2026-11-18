@@ -221,7 +221,7 @@ registro de riscos da US-39: [`context/US39_CONFIGURACAO_PRODUCAO_NEXORA.md`](co
 
 ```bash
 cp .env.prod.example .env.prod && chmod 600 .env.prod     # preencha (nunca versionado)
-docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+scripts/prod/dcp.sh up -d --build     # equivale a docker compose -p nexora-prod -f compose.prod.yaml --env-file .env.prod ... com as travas
 ```
 
 - **Mesma origem, sem CORS:** o Nginx serve a SPA em `/` e encaminha `/api/` ao backend (método, query string,
@@ -247,6 +247,35 @@ docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
   `max_connections=40`, logs em rotação (3 × 10 MB).
 - **Backup:** `scripts/prod/backup.sh` (banco + PDFs no mesmo instante), `scripts/prod/restore-check.sh` (restaura num
   banco descartável). Cópia fora da VPS e restauração real: guia, seção 16. Volume Docker não é backup.
+### Isolamento rigoroso entre desenvolvimento e produção
+Dois ambientes independentes: **dev** = `.env` + `compose.yaml` (projeto `nexora`, volumes `nexora_*`, banco próprio);
+**prod** = `.env.prod` + `compose.prod.yaml` (projeto `nexora-prod`, volumes `nexora-prod_*`). Travas, de fora para dentro:
+
+1. **Marca no arquivo:** o `.env.prod` tem `NEXORA_ENV_PROD=1`. O `compose.prod.yaml` exige essa variável (sem `--env-file .env.prod`
+   o Compose carregaria o `.env` de dev e **recusa**); o `compose.yaml` **recusa** se ela estiver presente.
+2. **Scripts de produção** (`scripts/prod/*`, via `_common.sh`): recusam o `.env`, exigem `NEXORA_ENV_PROD=1`, recusam rodar fora da VPS
+   (`NEXORA_EXPECTED_HOSTNAME`), recusam `DOCKER_HOST` remoto, fixam `-p nexora-prod`, **removem do ambiente do processo** toda variável
+   herdada do shell (no Compose, variável exportada vence o `--env-file`: um `set -a; . .env` de dev sobrescreveria produção) e mostram um
+   banner com ambiente, projeto, máquina e arquivo. Operações destrutivas (`restore.sh`) mostram o recurso afetado e exigem digitar
+   `nexora-prod:restore`; `dcp.sh` bloqueia `down -v`.
+3. **Backend:** `NEXORA_ENV` (`development`/`production`) precisa combinar com o perfil Spring (`EnvironmentGuard`); divergência = não sobe.
+4. **Testes:** `TestDatabaseGuard` recusa qualquer contexto de teste cujo banco não termine em `_test` (ex.: `nexora_test`), sem conectar;
+   `scripts/nexora-test` recusa um `.env` de produção.
+5. **Rede:** o PostgreSQL de produção não publica porta; não existe conexão do dev para ele.
+
+| Ação | Desenvolvimento (na sua máquina) | Produção (na VPS, em `/opt/nexora/app`) |
+|---|---|---|
+| Subir / atualizar | `docker compose up -d --build` | `scripts/prod/dcp.sh up -d --build` |
+| Estado / logs | `docker compose ps` / `logs -f backend` | `scripts/prod/dcp.sh ps` / `logs -f backend` |
+| Parar | `docker compose stop` | `scripts/prod/dcp.sh stop` |
+| Testes backend | `scripts/nexora-test` (banco `nexora_test`) | **nunca** |
+| Backup | (dados de dev não precisam) | `BACKUP_DIR=/var/backups/nexora scripts/prod/backup.sh` |
+| Conferir backup | — | `scripts/prod/restore-check.sh <pasta>` (banco descartável) |
+| Restaurar | — | `scripts/prod/restore.sh <pasta>` (destrutivo, confirmação) |
+| Apagar volumes | `docker compose down -v` (só dev, ciente) | **bloqueado** nos scripts; decisão manual |
+
+Dados de dev **nunca** são copiados para produção automaticamente; use sempre segredos diferentes (banco, `JWT_SECRET`, ADMIN) em cada `.env`.
+
 - **Dados:** nunca use `docker compose down -v` em produção. A V20 adiciona `users.version` (concorrência otimista) de
   forma aditiva.
 - **Limitações:** instância única (rate limit e storage de PDFs locais); JWT no `sessionStorage` (decisão do MVP, mitigada
