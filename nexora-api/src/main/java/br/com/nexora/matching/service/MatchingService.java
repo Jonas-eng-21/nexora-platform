@@ -31,6 +31,7 @@ import br.com.nexora.matching.dto.RecommendedJobResponse;
 import br.com.nexora.matching.dto.RecommendedStudentResponse;
 import br.com.nexora.matching.dto.StudentSummary;
 import br.com.nexora.matching.semantic.HybridScore;
+import br.com.nexora.matching.semantic.SemanticAccessPolicy;
 import br.com.nexora.matching.semantic.SemanticSimilarityService;
 import br.com.nexora.matching.semantic.SemanticTextBuilder;
 import br.com.nexora.shared.dto.PageResponse;
@@ -72,15 +73,17 @@ public class MatchingService {
 	private final AcademicEligibilityService eligibilityService;
 	private final MatchCalculator matchCalculator;
 	private final SemanticSimilarityService semanticSimilarity;
+	private final SemanticAccessPolicy semanticAccess;
 
 	public MatchingService(StudentProfileService studentProfileService, JobService jobService,
 			AcademicEligibilityService eligibilityService, MatchCalculator matchCalculator,
-			SemanticSimilarityService semanticSimilarity) {
+			SemanticSimilarityService semanticSimilarity, SemanticAccessPolicy semanticAccess) {
 		this.studentProfileService = studentProfileService;
 		this.jobService = jobService;
 		this.eligibilityService = eligibilityService;
 		this.matchCalculator = matchCalculator;
 		this.semanticSimilarity = semanticSimilarity;
+		this.semanticAccess = semanticAccess;
 	}
 
 	/** Compatibilidade do estudante autenticado com uma vaga aberta de empresa ativa. */
@@ -185,23 +188,37 @@ public class MatchingService {
 	private List<MatchResult> calculateAll(Student student, List<Job> jobs) {
 		List<MatchResult> structured = jobs.stream()
 				.map(job -> matchCalculator.calculate(candidateOf(student), positionOf(job))).toList();
-		if (!semanticSimilarity.isEnabled() || !hasComparableData(student) || jobs.isEmpty()) {
+		if (!semanticSimilarity.isEnabled() || !hasComparableData(student) || jobs.isEmpty()
+				|| !semanticAccess.allows(student)) {
 			return structured;
 		}
-		List<OptionalInt> semantic = semanticSimilarity.scores(studentText(student),
-				jobs.stream().map(this::jobText).toList());
-		return combine(structured, semantic);
+		// Só vagas de empresas autorizadas vão ao provedor; as demais ficam no estruturado.
+		List<Integer> sendable = java.util.stream.IntStream.range(0, jobs.size())
+				.filter(i -> semanticAccess.allows(jobs.get(i))).boxed().toList();
+		if (sendable.isEmpty()) {
+			return structured;
+		}
+		List<OptionalInt> scores = semanticSimilarity.scores(studentText(student),
+				sendable.stream().map(i -> jobText(jobs.get(i))).toList());
+		Map<Integer, OptionalInt> byIndex = new HashMap<>();
+		for (int k = 0; k < sendable.size(); k++) {
+			byIndex.put(sendable.get(k), scores.get(k));
+		}
+		return java.util.stream.IntStream.range(0, jobs.size())
+				.mapToObj(i -> byIndex.containsKey(i) ? combine(structured.get(i), byIndex.get(i)) : structured.get(i))
+				.toList();
 	}
 
 	/** Uma vaga contra vários estudantes: os embeddings dos estudantes vêm em lote. */
 	private List<MatchResult> calculateAll(Job job, List<Student> students) {
 		List<MatchResult> structured = students.stream()
 				.map(student -> matchCalculator.calculate(candidateOf(student), positionOf(job))).toList();
-		if (!semanticSimilarity.isEnabled() || students.isEmpty()) {
+		if (!semanticSimilarity.isEnabled() || students.isEmpty() || !semanticAccess.allows(job)) {
 			return structured;
 		}
-		// Estudante sem nada para comparar fica só no estruturado, como no resto do matching.
-		List<Student> comparable = students.stream().filter(MatchingService::hasComparableData).toList();
+		// Estudante sem nada para comparar, ou não autorizado, fica só no estruturado.
+		List<Student> comparable = students.stream().filter(MatchingService::hasComparableData)
+				.filter(semanticAccess::allows).toList();
 		if (comparable.isEmpty()) {
 			return structured;
 		}

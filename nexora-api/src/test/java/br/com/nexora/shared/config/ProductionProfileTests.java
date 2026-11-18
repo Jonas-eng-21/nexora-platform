@@ -78,6 +78,12 @@ class ProductionProfileTests {
 	}
 
 	@Test
+	void semanticMatchingIsRestrictedToTheAllowlistByDefaultInProduction() {
+		// Falha fechada: camada gratuita da Gemini API não pode receber dados de usuários reais.
+		assertThat(environment.getProperty("nexora.matching.semantic.access.restrict-to-allowlist", Boolean.class)).isTrue();
+	}
+
+	@Test
 	void authenticationRulesAreUnchanged() throws Exception {
 		mockMvc.perform(get("/api/v1/anything")).andExpect(status().isUnauthorized());
 		mockMvc.perform(get("/api/v1/admin/users")).andExpect(status().isUnauthorized());

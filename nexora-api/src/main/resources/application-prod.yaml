@@ -31,3 +31,11 @@ spring:
       # Instância única numa VPS pequena (~4 GB): pool enxuto, abaixo do max_connections do PostgreSQL.
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: 2
+
+nexora:
+  matching:
+    semantic:
+      access:
+        # Produção: restrição LIGADA por padrão (falha fechada). Só um valor explícito false (GEMINI_RESTRICT_TO_ALLOWLIST=false)
+        # a desliga, e isso só deve ocorrer com a camada paga da Gemini API e os termos de dados revisados.
+        restrict-to-allowlist: ${GEMINI_RESTRICT_TO_ALLOWLIST:true}

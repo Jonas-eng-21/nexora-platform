@@ -64,6 +64,11 @@ nexora:
       # Peso do score semântico no híbrido (pontos percentuais): híbrido = 80% estruturado + 20% semântico.
       # Hipótese técnica a validar, não resultado científico.
       semantic-weight: 20
+      # Restrição a contas autorizadas (camada gratuita da Gemini API usa o conteúdo para melhorar produtos do Google):
+      # só e-mails exatos de GEMINI_ALLOWED_EMAILS (separados por vírgula) têm texto enviado ao provedor.
+      access:
+        restrict-to-allowlist: ${GEMINI_RESTRICT_TO_ALLOWLIST:false}
+        allowed-emails: ${GEMINI_ALLOWED_EMAILS:}
       timeout: 10s
       max-attempts: 2
       retry-backoff: 500ms
