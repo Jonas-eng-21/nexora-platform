@@ -86,6 +86,9 @@ services:
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
       GEMINI_MATCHING_ENABLED: ${GEMINI_MATCHING_ENABLED:-false}
+      # Camada gratuita da Gemini API: só contas explicitamente autorizadas têm texto enviado (padrão: restrição LIGADA).
+      GEMINI_RESTRICT_TO_ALLOWLIST: ${GEMINI_RESTRICT_TO_ALLOWLIST:-true}
+      GEMINI_ALLOWED_EMAILS: ${GEMINI_ALLOWED_EMAILS:-}
     volumes:
       # PDFs de candidatura: volume nomeado, montado só no backend e fora de qualquer rota pública.
       - resumes_data:/data/resumes
