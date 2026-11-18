@@ -15,6 +15,11 @@ CONTAINER=nexora-maven-test
 
 [ -f .env ] || { echo "nexora-test: .env não encontrado em $ROOT (copie de .env.example)." >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "nexora-test: o Docker não está respondendo." >&2; exit 2; }
+# Trava de isolamento: este script é de DESENVOLVIMENTO e só usa o .env de desenvolvimento.
+if grep -qE '^NEXORA_ENV_PROD=' .env; then
+  echo "nexora-test: .env contém NEXORA_ENV_PROD (marca de PRODUÇÃO). Recusado; os testes só rodam no ambiente de desenvolvimento." >&2
+  exit 2
+fi
 set -a; . ./.env; set +a
 
 # Execução anterior interrompida deixaria um container disputando o mesmo banco: remove antes de começar.

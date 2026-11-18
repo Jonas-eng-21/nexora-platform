@@ -1,0 +1,1 @@
+org.springframework.test.context.ContextCustomizerFactory=br.com.nexora.shared.config.TestDatabaseGuard
