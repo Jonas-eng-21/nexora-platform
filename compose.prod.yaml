@@ -8,6 +8,11 @@
 # Nunca remova os volumes (a opção -v do "down"): postgres_data e resumes_data são os dados do sistema.
 name: nexora-prod
 
+# TRAVA DE ISOLAMENTO: esta stack é só de PRODUÇÃO (projeto "nexora-prod", volumes nexora-prod_*, arquivo .env.prod).
+# Sem --env-file .env.prod o Compose carregaria o .env de desenvolvimento: sem NEXORA_ENV_PROD ele recusa.
+# Use sempre scripts/prod/dcp.sh, que também limpa variáveis herdadas do shell.
+x-environment-guard: "${NEXORA_ENV_PROD:?compose.prod.yaml exige o .env.prod (NEXORA_ENV_PROD=1); use scripts/prod/dcp.sh}"
+
 x-logging: &default-logging
   # Rotação dos logs do Docker: sem isso o disco da VPS enche com o tempo.
   driver: json-file
@@ -61,6 +66,7 @@ services:
     environment:
       # Fixo de propósito: um .env de desenvolvimento (SPRING_PROFILES_ACTIVE=dev) não pode ligar o Swagger aqui.
       SPRING_PROFILES_ACTIVE: prod
+      NEXORA_ENV: production
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}

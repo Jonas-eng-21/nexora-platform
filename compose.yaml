@@ -1,5 +1,9 @@
 name: nexora
 
+# TRAVA DE ISOLAMENTO: esta stack é só de DESENVOLVIMENTO (projeto "nexora", volumes nexora_*, arquivo .env).
+# Se as variáveis de produção (.env.prod, que define NEXORA_ENV_PROD) forem carregadas aqui por engano, o Compose recusa.
+x-environment-guard: "${NEXORA_ENV_PROD:+${NEXORA_FORBIDDEN:?compose.yaml e DESENVOLVIMENTO - recusado porque as variaveis de PRODUCAO (.env.prod) foram carregadas. Use: scripts/prod/dcp.sh}}"
+
 services:
   postgres:
     image: postgres:18
@@ -29,6 +33,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # O backend recusa subir se isto divergir do perfil Spring (proteção contra variáveis do outro ambiente).
+      NEXORA_ENV: development
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
