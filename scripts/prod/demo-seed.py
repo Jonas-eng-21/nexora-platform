@@ -88,7 +88,8 @@ must(req("PUT", "/api/v1/students/me/resume", tok["student"], resume)[0], (200,)
 must(req("PUT", "/api/v1/companies/me", tok["company"], {"name": "[FICTICIO] Empresa de Validacao", "location": "Recife", "website": "https://ficticio.invalid", "description": "Empresa ficticia usada apenas para validar o Nexora."})[0], (200,), "perfil da empresa")
 s, js = req("POST", "/api/v1/jobs", tok["company"], {"title": "[FICTICIO] Estagio em Desenvolvimento Backend Java", "description": "Vaga ficticia: desenvolver e testar APIs REST com Java e Spring Boot, consultas em banco de dados PostgreSQL, integracao e boas praticas de engenharia de software.", "area": "BACKEND", "location": "Recife", "workModel": "REMOTE", "level": "INTERNSHIP", "requiredSkillIds": sel[:2], "desiredSkillIds": sel[2:]})
 must(s, (201,), "vaga"); job = js["id"]
+ids = {r: req("GET", "/api/v1/users/me", tok[r])[1]["id"] for r in pw}   # IDs imutáveis: base da allowlist do Gemini
 fd = os.open(a.creds, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 with os.fdopen(fd, "w") as f: json.dump({"note": "contas FICTICIAS de validacao (US-40); nao compartilhe a de ADMIN", "tag": tag, "jobId": job,
-    "accounts": {r: {"email": em[r], "password": pw[r]} for r in pw}}, f, indent=1)
+    "accounts": {r: {"email": em[r], "userId": ids[r], "password": pw[r]} for r in pw}}, f, indent=1)
 print(f"conjunto ficticio criado (tag {tag}); credenciais em {a.creds} (modo 600), não impressas.")
