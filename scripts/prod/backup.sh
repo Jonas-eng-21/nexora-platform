@@ -18,7 +18,7 @@ dc stop backend >/dev/null
 echo ">> Dump do PostgreSQL..."
 dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$OUT/db.dump"
 echo ">> Arquivo dos PDFs..."
-VOL="$(docker volume ls -q --filter label=com.docker.compose.project=nexora-prod --filter label=com.docker.compose.volume=resumes_data)"
+VOL="$(prod_volume resumes_data)"
 [ -n "$VOL" ] || { echo "Volume resumes_data não encontrado." >&2; exit 1; }
 # O tar roda como root no container (lê arquivos do usuário da API); o resultado volta para o seu usuário, modo 600.
 docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$VOL":/data:ro -v "$OUT":/out alpine:3 \
