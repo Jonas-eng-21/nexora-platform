@@ -32,6 +32,22 @@ server {
     }
 }
 
+# www.<domínio> -> domínio canônico, preservando caminho e query string. Usa o mesmo certificado (que deve cobrir os dois nomes).
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.${NEXORA_DOMAIN};
+    server_tokens off;
+
+    ssl_certificate     /etc/nginx/runtime-certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/runtime-certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    return 301 https://${NEXORA_DOMAIN}$request_uri;
+}
+
 server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
