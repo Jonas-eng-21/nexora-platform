@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup diario do Nexora as 02:17 (horario da VPS, UTC = 23:17 em Brasilia)
+[Timer]
+OnCalendar=*-*-* 02:17:00
+AccuracySec=1min
+Persistent=true
+[Install]
+WantedBy=timers.target

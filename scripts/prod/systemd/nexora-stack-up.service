@@ -1,0 +1,13 @@
+[Unit]
+Description=Garante a stack de producao do Nexora no ar apos o boot
+After=docker.service network-online.target
+Requires=docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=nexora-admin
+WorkingDirectory=/opt/nexora/app
+# "restart: unless-stopped" nao religa um container parado de proposito (ex.: queda da VPS no meio de um backup).
+ExecStart=/opt/nexora/app/scripts/prod/dcp.sh up -d --no-build
+[Install]
+WantedBy=multi-user.target
