@@ -54,6 +54,9 @@ services:
     build:
       context: ./nexora-api
     restart: unless-stopped
+    # Maior que o encerramento gracioso do Spring (30 s): um "stop" (backup, deploy) deixa as requisições em andamento
+    # terminarem em vez de matar um upload no meio.
+    stop_grace_period: 45s
     logging: *default-logging
     mem_limit: ${BACKEND_MEM_LIMIT:-1g}
     cap_drop:
