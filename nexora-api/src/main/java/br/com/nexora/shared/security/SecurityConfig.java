@@ -3,6 +3,7 @@ package br.com.nexora.shared.security;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -44,6 +45,8 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/v1/auth/**").permitAll()
+						// Leitura pública (landing e catálogo): somente GET e somente sob /public, com DTOs próprios.
+						.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
 						// Healthcheck (porta de gerenciamento, não publicada): sem detalhes e sem autenticação.
 						.requestMatchers("/actuator/health/**").permitAll()
 						// Documentação: só é servida no perfil dev (springdoc desligado nos demais → 404).
