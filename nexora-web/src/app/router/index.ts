@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { setMetaDescription } from '@/shared/seo'
 import { useSessionStore } from '@/features/authentication/stores/session'
 import type { UserRole } from '@/features/authentication/types'
 
@@ -8,12 +9,24 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     role?: UserRole
     title?: string
+    description?: string
+    public?: boolean
   }
 }
 
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'root', component: { render: () => null }, meta: { requiresAuth: true } },
+  {
+    // Experiência pública (visitantes). Usuários autenticados em "/" seguem para o painel do papel (ver guard).
+    path: '/',
+    component: () => import('@/app/layouts/PublicLayout.vue'),
+    meta: { public: true },
+    children: [
+      { path: '', name: 'landing', component: () => import('@/features/public/views/LandingView.vue'), meta: { public: true, title: 'Vagas de tecnologia em Garanhuns e região', description: 'Projeto acadêmico que conecta estudantes de tecnologia a vagas de empresas de Garanhuns e região, com matching explicável.' } },
+      { path: 'vagas', name: 'public-jobs', component: () => import('@/features/public/views/PublicJobsView.vue'), meta: { public: true, title: 'Vagas abertas', description: 'Pesquise vagas de tecnologia por termo, área, modalidade, nível e localização.' } },
+      { path: 'vagas/:jobId', name: 'public-job', component: () => import('@/features/public/views/PublicJobDetailView.vue'), meta: { public: true, title: 'Detalhe da vaga' } },
+    ],
+  },
   {
     path: '/',
     component: () => import('@/app/layouts/AuthLayout.vue'),
@@ -89,15 +102,19 @@ const routes: RouteRecordRaw[] = [
 ]
 
 export function createAppRouter() {
-  const router = createRouter({ history: createWebHistory(), routes })
+  const router = createRouter({
+    history: createWebHistory(),
+    routes,
+    // Só a experiência pública rola para o topo ou para a âncora; as áreas autenticadas mantêm o comportamento atual.
+    scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? { el: to.hash } : to.meta.public ? { top: 0 } : undefined),
+  })
 
   router.beforeEach(async (to) => {
     const session = useSessionStore()
     if (!session.initialized) await session.restore()
 
-    if (to.name === 'root') {
-      return session.isAuthenticated ? session.homePath : { name: 'login' }
-    }
+    // Visitante vê a página inicial; quem já tem sessão segue direto para o painel do seu papel.
+    if (to.name === 'landing' && session.isAuthenticated) return session.homePath
     if (to.meta.guestOnly && session.isAuthenticated) return session.homePath
     if (to.meta.requiresAuth && !session.isAuthenticated) {
       const reason = session.restoreError ? 'unavailable' : undefined
@@ -110,6 +127,7 @@ export function createAppRouter() {
 
   router.afterEach((to) => {
     document.title = to.meta.title ? `${to.meta.title} · Nexora` : 'Nexora'
+    setMetaDescription(to.meta.description)
   })
 
   return router

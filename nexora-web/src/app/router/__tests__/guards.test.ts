@@ -25,8 +25,19 @@ describe('route guards', () => {
     expect((await navigate('/estudante')).name).toBe('login')
   })
 
-  it('sends the root to login when logged out', async () => {
-    expect((await navigate('/')).name).toBe('login')
+  it('shows the public landing page at the root to visitors', async () => {
+    expect((await navigate('/')).name).toBe('landing')
+  })
+
+  it.each([['/vagas', 'public-jobs'], ['/vagas/3f2b8c1e-9a4d-4e6f-8b1a-2c3d4e5f6a7b', 'public-job']])(
+    'lets visitors open the public route %s', async (path, name) => {
+      expect((await navigate(path)).name).toBe(name)
+    })
+
+  it.each(['STUDENT', 'COMPANY', 'UNIVERSITY', 'ADMIN'])('lets %s keep browsing the public catalog', async (role) => {
+    tokenStorage.set('tok')
+    vi.mocked(authApi.me).mockResolvedValue(me(role) as never)
+    expect((await navigate('/vagas')).name).toBe('public-jobs')
   })
 
   it.each([
