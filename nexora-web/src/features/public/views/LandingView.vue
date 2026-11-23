@@ -36,8 +36,8 @@ const roles = [
         Estudantes com vínculo acadêmico validado se candidatam a vagas de empresas locais. A nota de afinidade mostra os critérios que a compõem.
       </p>
       <form role="search" aria-label="Buscar vagas" class="grid gap-3 rounded-card border border-line-strong bg-surface p-3 md:grid-cols-[1fr_14rem_auto] md:items-end" @submit.prevent="search">
-        <TextField v-model="draft.search" label="Cargo, empresa ou tecnologia" name="busca" :show-optional="false" />
-        <TextField v-model="draft.location" label="Localização" name="local" :show-optional="false" />
+        <TextField v-model="draft.search" label="Cargo, empresa ou tecnologia" name="busca" autocomplete="off" :show-optional="false" />
+        <TextField v-model="draft.location" label="Localização" name="local" autocomplete="off" :show-optional="false" />
         <BaseButton type="submit">Buscar vagas</BaseButton>
       </form>
       <p class="max-w-prose text-sm text-muted">

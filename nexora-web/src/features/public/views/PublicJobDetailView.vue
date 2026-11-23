@@ -36,7 +36,7 @@ watch(
 </script>
 
 <template>
-  <div class="pb-24 lg:pb-0">
+  <div class="pb-32 lg:pb-0">
     <RouterLink :to="{ name: 'public-jobs' }" class="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Voltar às vagas</RouterLink>
 
     <EmptyState v-if="notFound" title="Esta vaga não está mais disponível" description="Ela pode ter sido encerrada ou removida pela empresa.">
@@ -44,7 +44,7 @@ watch(
     </EmptyState>
     <LoadState v-else :loading="job.loading.value" :error="job.error.value" label="Carregando vaga…" @retry="job.load">
       <div v-if="job.data.value" class="mt-2 grid items-start gap-6 lg:grid-cols-[1fr_20rem] lg:gap-8">
-        <div class="space-y-5">
+        <div class="min-w-0 space-y-5 break-words">
           <header class="space-y-1.5">
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ job.data.value.title }}</h1>
             <p class="text-lg text-muted">{{ job.data.value.company.name }}</p>
@@ -105,7 +105,7 @@ watch(
         </aside>
       </div>
 
-      <div v-if="job.data.value" class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface px-4 py-3 lg:hidden">
+      <div v-if="job.data.value" class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <ApplyCallout :job-id="job.data.value.id" variant="bar" />
       </div>
     </LoadState>

@@ -22,12 +22,12 @@ const onJobs = computed(() => route.name === 'public-jobs' || route.name === 'pu
 const panelLabel = computed(() => (session.role ? `Meu painel (${ROLE_LABEL[session.role]})` : 'Meu painel'))
 
 const linkClass = 'inline-flex min-h-11 items-center rounded-control px-3 text-sm text-muted hover:text-fg'
-const buttonClass = 'inline-flex min-h-11 items-center justify-center rounded-control px-4 text-sm font-medium'
+const buttonClass = 'inline-flex whitespace-nowrap min-h-11 items-center justify-center rounded-control px-4 text-sm font-medium'
 </script>
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <header class="border-b border-line bg-surface">
+    <header class="border-b border-line bg-surface" @keydown.esc="menuOpen = false">
       <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-2.5 sm:gap-4">
         <RouterLink to="/" aria-label="Nexora, página inicial" class="rounded-control"><BrandMark /></RouterLink>
 
@@ -38,9 +38,9 @@ const buttonClass = 'inline-flex min-h-11 items-center justify-center rounded-co
         </nav>
         <span class="mr-auto md:hidden"></span>
 
-        <ThemeToggle class="hidden md:inline-flex" />
+        <div class="hidden md:block"><ThemeToggle /></div>
         <template v-if="session.isAuthenticated">
-          <RouterLink :to="session.homePath" :class="[buttonClass, 'border border-line-strong bg-surface hover:bg-primary-soft']">{{ panelLabel }}</RouterLink>
+          <RouterLink :to="session.homePath" :class="[buttonClass, 'border border-line-strong bg-surface hover:bg-primary-soft']"><span class="sm:hidden">Meu painel</span><span class="hidden sm:inline">{{ panelLabel }}</span></RouterLink>
         </template>
         <template v-else>
           <RouterLink :to="{ name: 'login' }" :class="[buttonClass, 'border border-line-strong bg-surface hover:bg-primary-soft']">Entrar</RouterLink>

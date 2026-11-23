@@ -10,7 +10,7 @@ const { label: areaLabel } = usePublicAreas()
 </script>
 
 <template>
-  <article class="grid content-start gap-2 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+  <article class="grid content-start gap-2 break-words rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
     <component :is="headingTag" class="text-lg font-semibold leading-snug">
       <RouterLink :to="{ name: 'public-job', params: { jobId: job.id } }" class="inline-block py-0.5 hover:underline">{{ job.title }}</RouterLink>
     </component>

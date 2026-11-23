@@ -70,7 +70,7 @@ const setPage = (p: number) => router.push({ name: 'public-jobs', query: { ...ro
     </header>
 
     <form role="search" aria-label="Buscar vagas" class="grid gap-3 rounded-card border border-line-strong bg-surface p-3 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="applySearch">
-      <TextField v-model="draft.search" label="Cargo, empresa ou tecnologia" name="busca" :show-optional="false" />
+      <TextField v-model="draft.search" label="Cargo, empresa ou tecnologia" name="busca" autocomplete="off" :show-optional="false" />
       <BaseButton type="submit">Buscar</BaseButton>
     </form>
 
@@ -92,7 +92,7 @@ const setPage = (p: number) => router.push({ name: 'public-jobs', query: { ...ro
           <SelectField v-model="draft.area" label="Área" name="area" :show-optional="false" placeholder="Todas" :options="areaOptions" />
           <SelectField v-model="draft.workModel" label="Modalidade" name="modelo" :show-optional="false" placeholder="Todas" :options="WORK_MODEL_OPTIONS" />
           <SelectField v-model="draft.level" label="Nível" name="nivel" :show-optional="false" placeholder="Todos" :options="JOB_LEVEL_OPTIONS" />
-          <TextField v-model="draft.location" label="Localização" name="local" :show-optional="false" />
+          <TextField v-model="draft.location" label="Localização" name="local" autocomplete="off" :show-optional="false" />
           <div class="grid gap-2">
             <BaseButton type="submit" block>Aplicar filtros</BaseButton>
             <BaseButton variant="secondary" block :disabled="!hasFilters" @click="clearFilters">Limpar filtros</BaseButton>
@@ -100,7 +100,7 @@ const setPage = (p: number) => router.push({ name: 'public-jobs', query: { ...ro
         </form>
       </div>
 
-      <section aria-label="Resultados" class="space-y-4">
+      <section aria-label="Resultados" class="min-w-0 space-y-4">
         <p v-if="list.data.value && !list.loading.value" class="flex flex-wrap justify-between gap-2 text-sm text-muted" role="status">
           <span>{{ total === 1 ? '1 vaga encontrada' : `${total} vagas encontradas` }}</span>
           <span>Mais recentes primeiro</span>
