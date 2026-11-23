@@ -6,6 +6,7 @@ import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid'
 import AlertMessage from '@/shared/ui/AlertMessage.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import TextField from '@/shared/ui/TextField.vue'
+import { jobRedirectQuery, resolvePostLogin } from '../redirect'
 import { useSessionStore } from '../stores/session'
 import { validateLogin, type FieldErrors } from '../validation'
 
@@ -19,6 +20,9 @@ const password = ref('')
 const fieldErrors = ref<FieldErrors>({})
 const error = ref<ApiError | null>(null)
 const loading = ref(false)
+
+// Só uma vaga pública válida acompanha o usuário até o cadastro; qualquer outro valor é descartado.
+const redirectQuery = computed(() => jobRedirectQuery(route.query.redirect))
 
 const notice = computed(() => {
   if (route.query.reason === 'expired') return 'Sua sessão expirou. Entre novamente para continuar.'
@@ -35,7 +39,7 @@ async function submit() {
   loading.value = true
   try {
     await session.login({ email: email.value.trim(), password: password.value })
-    await router.replace(session.homePath)
+    await router.replace(resolvePostLogin(route.query.redirect, session.role, session.homePath))
   } catch (e) {
     error.value = toApiError(e)
     fieldErrors.value = error.value.fieldErrors
@@ -73,7 +77,7 @@ async function submit() {
 
     <p class="mt-6 text-sm text-muted">
       Ainda não tem conta?
-      <RouterLink :to="{ name: 'register' }" class="font-medium text-primary underline underline-offset-4">
+      <RouterLink :to="{ name: 'register', query: redirectQuery }" class="font-medium text-primary underline underline-offset-4">
         Criar conta
       </RouterLink>
     </p>

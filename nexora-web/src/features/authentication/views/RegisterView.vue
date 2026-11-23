@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { ApiError, toApiError } from '@/shared/api/apiError'
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid'
 import AlertMessage from '@/shared/ui/AlertMessage.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import TextField from '@/shared/ui/TextField.vue'
 import { authApi } from '../api/authApi'
+import { jobRedirectQuery } from '../redirect'
 import type { PublicRole, RegisterRequest, RegisterResponse } from '../types'
 import { validateRegister, type FieldErrors } from '../validation'
 
@@ -16,8 +17,13 @@ const ROLE_OPTIONS: { value: PublicRole; label: string; help: string }[] = [
   { value: 'UNIVERSITY', label: 'Universidade', help: 'Valida o vínculo acadêmico dos estudantes. Exige aprovação do administrador.' },
 ]
 
+const route = useRoute()
+// Só uma vaga pública válida acompanha o usuário até o login; qualquer outro valor é descartado.
+const redirectQuery = computed(() => jobRedirectQuery(route.query.redirect))
+
 const form = ref<HTMLFormElement | null>(null)
-const role = ref<PublicRole>('STUDENT')
+// "?perfil=" (links da página inicial) pré-seleciona o tipo de conta; valor desconhecido vira estudante.
+const role = ref<PublicRole>(ROLE_OPTIONS.find((o) => o.value === route.query.perfil)?.value ?? 'STUDENT')
 const email = ref('')
 const password = ref('')
 const university = reactive({ name: '', acronym: '', location: '', website: '', description: '' })
@@ -81,7 +87,7 @@ async function submit() {
         Sua conta foi criada com o e-mail {{ created.email }}. Entre para começar.
       </AlertMessage>
       <RouterLink
-        :to="{ name: 'login' }"
+        :to="{ name: 'login', query: redirectQuery }"
         class="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
       >
         Ir para o login
@@ -152,7 +158,7 @@ async function submit() {
 
       <p class="mt-6 text-sm text-muted">
         Já tem conta?
-        <RouterLink :to="{ name: 'login' }" class="font-medium text-primary underline underline-offset-4">Entrar</RouterLink>
+        <RouterLink :to="{ name: 'login', query: redirectQuery }" class="font-medium text-primary underline underline-offset-4">Entrar</RouterLink>
       </p>
     </template>
   </div>
