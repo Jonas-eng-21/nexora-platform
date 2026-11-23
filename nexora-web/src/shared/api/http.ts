@@ -10,11 +10,14 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   onUnauthorized = handler
 }
 
-export const http = axios.create({
+/** Configuração comum aos clientes autenticado e público. */
+export const apiClientConfig = {
   baseURL: '/api/v1',
   headers: { Accept: 'application/json' },
   timeout: 15_000,
-})
+} as const
+
+export const http = axios.create(apiClientConfig)
 
 http.interceptors.request.use((config) => {
   const token = tokenStorage.get()
