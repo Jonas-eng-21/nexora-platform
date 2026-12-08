@@ -108,7 +108,8 @@ class StudentApplicationListTests {
 				.andExpect(jsonPath("$.content[0].suspensionReason").value(nullValue()))
 				.andExpect(jsonPath("$.content[0].suspendedAt").value(nullValue()))
 				.andExpect(jsonPath("$.content[0].statusReason").value(nullValue()))
-				.andExpect(jsonPath("$.content[0].length()").value(11));
+				.andExpect(jsonPath("$.content[0].matchScoreAtApplication").value(nullValue()))
+				.andExpect(jsonPath("$.content[0].length()").value(12));
 	}
 
 	@Test
@@ -148,6 +149,20 @@ class StudentApplicationListTests {
 		assertNull(this.<Object>read(body, "$.content[1].statusReason"));
 		assertEquals(rejected.toString(), this.<String>read(body, "$.content[2].id"));
 		assertEquals("Perfil abaixo do esperado", this.<String>read(body, "$.content[2].statusReason"));
+	}
+
+	@Test
+	void exposesTheScoreRecordedAtApplicationAndNullWhenThereIsNone() throws Exception {
+		UUID recorded = insert(student, publishJob(company, "Com registro"), "SUBMITTED", "PLATFORM", base);
+		insert(student, publishJob(company, "Antiga, sem registro"), "SUBMITTED", "PLATFORM", base.plus(1, ChronoUnit.DAYS));
+		jdbcTemplate.update("UPDATE applications SET match_score_at_application = 72, match_algorithm_version = 'v1' WHERE id = ?", recorded);
+		entityManager.flush();
+		entityManager.clear();
+
+		String body = as(student, get(LIST)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertNull(this.<Object>read(body, "$.content[0].matchScoreAtApplication"));
+		assertEquals(72, this.<Integer>read(body, "$.content[1].matchScoreAtApplication"));
+		assertTrue(!body.contains("matchAlgorithmVersion"));
 	}
 
 	private <T> T read(String json, String path) {
