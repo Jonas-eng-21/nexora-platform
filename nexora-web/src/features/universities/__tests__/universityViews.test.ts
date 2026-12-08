@@ -7,7 +7,7 @@ import { universityApi } from '../api/universityApi'
 
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
 vi.mock('../api/universityApi', () => ({ universityApi: { getProfile: vi.fn(), saveProfile: vi.fn() } }))
-vi.mock('../api/affiliationDecisionApi', () => ({ affiliationDecisionApi: { listReceived: vi.fn(), approve: vi.fn(), reject: vi.fn(), revoke: vi.fn() } }))
+vi.mock('../api/affiliationDecisionApi', () => ({ affiliationDecisionApi: { listReceived: vi.fn(), approve: vi.fn(), reject: vi.fn(), revoke: vi.fn(), summary: vi.fn() } }))
 
 const uni = { id: 'u1', name: 'Universidade de Garanhuns', acronym: 'UG', location: 'Garanhuns - PE', website: null }
 const req = (id: string, status: string, extra: Record<string, unknown> = {}) => ({
@@ -23,7 +23,15 @@ const open = (list: unknown[], path = '/universidade/vinculos') => {
 type W = { findAll: (s: string) => { text: () => string; trigger: (e: string) => Promise<void> }[] }
 const btn = (w: unknown, text: string) => (w as W).findAll('button').find((b) => b.text() === text)!
 
-beforeEach(() => resetDom())
+const summaryOf = (over: Record<string, number> = {}) => {
+  const byStatus = { PENDING: 0, APPROVED: 0, REJECTED: 0, REVOKED: 0, ...over }
+  return { totalAffiliations: Object.values(byStatus).reduce((a, b) => a + b, 0), affiliationsByStatus: byStatus }
+}
+
+beforeEach(() => {
+  resetDom()
+  vi.mocked(affiliationDecisionApi.summary).mockResolvedValue(summaryOf() as never)
+})
 
 describe('institutional profile', () => {
   it('shows the current data, blocks invalid values and saves trimmed ones', async () => {
@@ -79,6 +87,36 @@ describe('home', () => {
   it('has an empty state when nothing is waiting', async () => {
     const { wrapper } = await open([], '/universidade')
     expect(wrapper.text()).toContain('Nenhuma solicitação aguardando análise')
+  })
+
+  describe('indicators', () => {
+    it('shows the total and the distribution by status after the pending queue, and nothing about applications', async () => {
+      vi.mocked(affiliationDecisionApi.summary).mockResolvedValue(summaryOf({ PENDING: 2, APPROVED: 5, REJECTED: 1, REVOKED: 1 }) as never)
+      const { wrapper } = await open([req('1', 'PENDING')], '/universidade')
+      const block = wrapper.get('[data-testid="indicators"]')
+      expect(affiliationDecisionApi.summary).toHaveBeenCalledTimes(1)
+      expect(block.text()).toContain('Vínculos')
+      expect(block.text()).toContain('9')
+      for (const label of ['Aguardando análise', 'Aprovado', 'Rejeitado', 'Revogado']) expect(block.text()).toContain(label)
+      expect(block.findAll('[role="progressbar"]')).toHaveLength(4)
+      expect(block.text().toLowerCase()).not.toContain('candidatura')
+      expect(wrapper.text().indexOf('Solicitações aguardando análise')).toBeLessThan(wrapper.text().indexOf('Indicadores'))
+      expect(wrapper.text()).not.toMatch(/bem-vind/i)
+    })
+
+    it('shows zeros without bars when the university has no affiliations', async () => {
+      const { wrapper } = await open([], '/universidade')
+      const block = wrapper.get('[data-testid="indicators"]')
+      expect(block.text()).toContain('Nenhum vínculo registrado')
+      expect(block.findAll('[role="progressbar"]')).toHaveLength(0)
+    })
+
+    it('reports a summary failure inside the block and keeps the pending queue', async () => {
+      vi.mocked(affiliationDecisionApi.summary).mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'x'))
+      const { wrapper } = await open([req('1', 'PENDING')], '/universidade')
+      expect(wrapper.find('[data-testid="indicators"] [role="alert"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Estudante 1')
+    })
   })
 })
 

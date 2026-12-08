@@ -56,3 +56,9 @@ export interface ReceivedAffiliation {
   revokedAt: string | null
   revocationReason: string | null
 }
+
+/** GET /universities/me/summary */
+export interface UniversityAffiliationsSummary {
+  totalAffiliations: number
+  affiliationsByStatus: Record<AffiliationStatus, number>
+}
