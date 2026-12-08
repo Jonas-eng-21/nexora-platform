@@ -7,9 +7,9 @@ import { applicationApi } from '../api/applicationApi'
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
 vi.mock('../api/applicationApi', () => ({ applicationApi: { listOwn: vi.fn(), readResume: vi.fn(), apply: vi.fn() } }))
 
-const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`, suspensionReason: string | null = null, suspendedAt: string | null = null) => ({
+const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`, suspensionReason: string | null = null, suspendedAt: string | null = null, statusReason: string | null = null) => ({
   id, jobId: `j${id}`, jobTitle: title, companyName: 'ACME Tech', status, resumeType, appliedAt: '2026-11-12T10:00:00Z', updatedAt: '2026-11-12T10:00:00Z',
-  suspensionReason, suspendedAt,
+  suspensionReason, suspendedAt, statusReason,
 })
 const page = (content: unknown[], totalPages = 1) => ({ content, page: 0, size: 10, totalElements: content.length, totalPages })
 
@@ -63,6 +63,21 @@ describe('ApplicationsView', () => {
     expect(text).not.toContain('Suspensa em')
     expect(text).not.toContain('suspensa porque')
     expect(wrapper.find('article a[href="/estudante/vinculo"]').exists()).toBe(false)
+  })
+
+  it('shows the company reason on a rejected application', async () => {
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'REJECTED', 'PLATFORM', 'Vaga 1', null, null, 'Perfil abaixo do esperado')]) as never)
+    const { wrapper } = await mountAt('/estudante/candidaturas')
+    const reason = wrapper.get('[data-testid="rejection-reason"]')
+    expect(reason.text()).toContain('Motivo da rejeição')
+    expect(reason.text()).toContain('Perfil abaixo do esperado')
+  })
+
+  it('shows no reason block for a rejection without reason or for other statuses', async () => {
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'REJECTED'), app('2', 'APPROVED', 'PLATFORM', 'Vaga 2', null, null, 'Nota interna')]) as never)
+    const { wrapper } = await mountAt('/estudante/candidaturas')
+    expect(wrapper.find('[data-testid="rejection-reason"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Motivo da rejeição')
   })
 
   it('the status filter really filters through the API and the URL', async () => {

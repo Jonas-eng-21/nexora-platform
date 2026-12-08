@@ -31,6 +31,8 @@ export interface ApplicationSummary {
   /** Só em candidatura suspensa; nulo nas demais. */
   suspensionReason: SuspensionReason | null
   suspendedAt: string | null
+  /** Motivo da empresa; só vem preenchido em candidatura rejeitada com motivo. */
+  statusReason: string | null
 }
 
 /** GET /applications/{id}/resume quando PLATFORM. */

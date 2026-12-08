@@ -26,6 +26,9 @@ const CAUSE: Record<string, string> = {
       <StatusBadge :tone="APPLICATION_STATUS_TONE[application.status]">{{ APPLICATION_STATUS_LABEL[application.status] }}</StatusBadge>
     </div>
     <p class="mt-2 text-sm text-muted">Enviada em {{ formatDate(application.appliedAt) }} · {{ RESUME_TYPE_LABEL[application.resumeType] }}</p>
+    <p v-if="application.status === 'REJECTED' && application.statusReason" class="mt-2 text-sm" data-testid="rejection-reason">
+      <span class="font-medium">Motivo da rejeição:</span> {{ application.statusReason }}
+    </p>
     <div v-if="application.status === 'SUSPENDED'" class="mt-2 space-y-1 text-sm">
       <p v-if="application.suspensionReason">
         <span v-if="application.suspendedAt">Suspensa em {{ formatDate(application.suspendedAt) }}, porque </span><span v-else>Suspensa porque </span>{{ CAUSE[application.suspensionReason] }}
