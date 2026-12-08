@@ -18,3 +18,7 @@ TCC/
 # Documentação local (contexto do TCC e guias): não vai para o GitHub
 /context/
 /docs/
+
+# Avaliacao do matching: saidas locais (credenciais ficticias geradas e resultados)
+scripts/eval/out/
+__pycache__/
