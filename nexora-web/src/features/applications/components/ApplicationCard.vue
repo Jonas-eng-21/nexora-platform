@@ -34,7 +34,7 @@ const CAUSE: Record<string, string> = {
         <span v-if="application.suspendedAt">Suspensa em {{ formatDate(application.suspendedAt) }}, porque </span><span v-else>Suspensa porque </span>{{ CAUSE[application.suspensionReason] }}
       </p>
       <p v-else>Candidatura suspensa porque seu vínculo acadêmico deixou de valer.</p>
-      <p>O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou o administrador.</p>
+      <p>O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou do administrador.</p>
       <RouterLink to="/estudante/vinculo" class="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Ver meu vínculo acadêmico</RouterLink>
     </div>
 
