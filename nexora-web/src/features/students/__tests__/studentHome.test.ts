@@ -8,7 +8,7 @@ import { affiliationApi } from '@/features/universities/api/affiliationApi'
 import { studentApi } from '../api/studentApi'
 
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
-vi.mock('../api/studentApi', () => ({ studentApi: { getProfile: vi.fn(), getSkills: vi.fn(), listAreas: vi.fn() } }))
+vi.mock('../api/studentApi', () => ({ studentApi: { getProfile: vi.fn(), getSkills: vi.fn(), getResume: vi.fn(), listAreas: vi.fn() } }))
 vi.mock('@/features/universities/api/affiliationApi', () => ({ affiliationApi: { eligibility: vi.fn() } }))
 vi.mock('@/features/applications/api/applicationApi', () => ({ applicationApi: { listOwn: vi.fn() } }))
 vi.mock('@/features/jobs/api/jobApi', () => ({ jobApi: { recommended: vi.fn() } }))
@@ -19,20 +19,22 @@ describe('StudentHomeView', () => {
   beforeEach(() => {
     resetDom()
     resetAreasCache()
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: ['BACKEND'] } as never)
     vi.mocked(studentApi.listAreas).mockResolvedValue([])
   })
 
   it('opens on the real pending tasks for a brand-new student, each with a working link', async () => {
     vi.mocked(studentApi.getProfile).mockRejectedValue(new ApiError(404, 'STUDENT_PROFILE_NOT_FOUND', 'x'))
     vi.mocked(studentApi.getSkills).mockRejectedValue(new ApiError(404, 'STUDENT_PROFILE_NOT_FOUND', 'x'))
+    vi.mocked(studentApi.getResume).mockRejectedValue(new ApiError(404, 'STUDENT_PROFILE_NOT_FOUND', 'x'))
     vi.mocked(affiliationApi.eligibility).mockResolvedValue({ eligible: false })
     vi.mocked(applicationApi.listOwn).mockResolvedValue(page([]) as never)
     vi.mocked(jobApi.recommended).mockRejectedValue(new ApiError(404, 'STUDENT_PROFILE_NOT_FOUND', 'x'))
     const { wrapper } = await mountAt('/estudante')
-    expect(wrapper.text()).toContain('4 de 4 passos pendentes')
+    expect(wrapper.text()).toContain('5 de 5 passos pendentes')
     expect(wrapper.text()).toContain('Preencha seu perfil para ver recomendações')
     const hrefs = wrapper.findAll('ol a').map((a) => a.attributes('href'))
-    expect(hrefs).toEqual(['/estudante/perfil', '/estudante/perfil', '/estudante/vinculo', '/estudante/vagas'])
+    expect(hrefs).toEqual(['/estudante/perfil', '/estudante/perfil', '/estudante/curriculo', '/estudante/vinculo', '/estudante/vagas'])
     expect(wrapper.text()).not.toMatch(/bem-vind/i)
   })
 
@@ -47,5 +49,22 @@ describe('StudentHomeView', () => {
     expect(wrapper.text()).toContain('Estágio Backend')
     expect(wrapper.text()).toContain('Em análise')
     expect(wrapper.text()).toContain('Nenhuma vaga recomendada no momento')
+  })
+
+  it('keeps the interest-areas step pending while the resume has no areas and marks it done once it has', async () => {
+    vi.mocked(studentApi.getProfile).mockResolvedValue({ id: 'p', fullName: 'Ana', course: null, institution: null, location: null, summary: null })
+    vi.mocked(studentApi.getSkills).mockResolvedValue([{ id: 's1', name: 'Java' }])
+    vi.mocked(affiliationApi.eligibility).mockResolvedValue({ eligible: true })
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([]) as never)
+    vi.mocked(jobApi.recommended).mockResolvedValue(page([]) as never)
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: [] } as never)
+    const pendingView = await mountAt('/estudante')
+    expect(pendingView.wrapper.text()).toContain('Escolher áreas de interesse')
+    expect(pendingView.wrapper.findAll('ol a').map((a) => a.attributes('href'))).toContain('/estudante/curriculo')
+    resetDom()
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: ['BACKEND'] } as never)
+    const doneView = await mountAt('/estudante')
+    expect(doneView.wrapper.text()).toContain('Escolher áreas de interesse')
+    expect(doneView.wrapper.findAll('ol a').map((a) => a.attributes('href'))).not.toContain('/estudante/curriculo')
   })
 })

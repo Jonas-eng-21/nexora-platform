@@ -21,15 +21,17 @@ const missingProfile = (e: unknown) => {
 }
 const profile = useLoader(() => studentApi.getProfile().catch(missingProfile))
 const skills = useLoader(() => studentApi.getSkills().catch(missingProfile))
+const resume = useLoader(() => studentApi.getResume().catch(missingProfile))
 const eligibility = useEligibility()
 const applications = useLoader(() => applicationApi.listOwn('', 0, 3))
 const recommended = useLoader(() => jobApi.recommended(0, 3).catch(missingProfile))
 
-const checklistLoading = computed(() => profile.loading.value || skills.loading.value || eligibility.loading.value || applications.loading.value)
-const checklistError = computed(() => profile.error.value ?? skills.error.value ?? eligibility.error.value ?? applications.error.value)
+const checklistLoading = computed(() => profile.loading.value || skills.loading.value || resume.loading.value || eligibility.loading.value || applications.loading.value)
+const checklistError = computed(() => profile.error.value ?? skills.error.value ?? resume.error.value ?? eligibility.error.value ?? applications.error.value)
 const steps = computed(() => [
   { done: profile.data.value != null, title: 'Preencher o perfil', todo: 'Informe nome, curso e localização.', to: '/estudante/perfil', action: 'Preencher perfil' },
   { done: (skills.data.value?.length ?? 0) > 0, title: 'Escolher competências técnicas', todo: 'Elas alimentam a compatibilidade com as vagas.', to: '/estudante/perfil', action: 'Escolher competências' },
+  { done: (resume.data.value?.interestAreas.length ?? 0) > 0, title: 'Escolher áreas de interesse', todo: 'Elas também entram na compatibilidade com as vagas.', to: '/estudante/curriculo', action: 'Escolher áreas de interesse' },
   { done: eligibility.data.value === true, title: 'Validar o vínculo acadêmico', todo: 'Sem vínculo aprovado não é possível se candidatar.', to: '/estudante/vinculo', action: 'Solicitar vínculo' },
   { done: (applications.data.value?.totalElements ?? 0) > 0, title: 'Enviar a primeira candidatura', todo: 'Escolha uma vaga e envie seu currículo.', to: '/estudante/vagas', action: 'Ver vagas' },
 ])
@@ -41,8 +43,8 @@ const pending = computed(() => steps.value.filter((s) => !s.done).length)
     <h1 class="text-2xl font-semibold">Início</h1>
 
     <SectionCard title="Para se candidatar" description="O que falta para você usar o Nexora por completo.">
-      <LoadState :loading="checklistLoading" :error="checklistError" label="Carregando seu andamento…" @retry="() => { profile.load(); skills.load(); eligibility.load(); applications.load() }">
-        <p class="mb-3 text-sm" role="status">{{ pending === 0 ? 'Tudo pronto: você já cumpriu os quatro passos.' : `${pending} de 4 passos pendentes.` }}</p>
+      <LoadState :loading="checklistLoading" :error="checklistError" label="Carregando seu andamento…" @retry="() => { profile.load(); skills.load(); resume.load(); eligibility.load(); applications.load() }">
+        <p class="mb-3 text-sm" role="status">{{ pending === 0 ? `Tudo pronto: você já cumpriu os ${steps.length} passos.` : `${pending} de ${steps.length} passos pendentes.` }}</p>
         <ol class="divide-y divide-line">
           <li v-for="step in steps" :key="step.title" class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
             <div>
