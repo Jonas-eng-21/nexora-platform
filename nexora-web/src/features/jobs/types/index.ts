@@ -37,4 +37,6 @@ export interface JobFilters {
   workModel: string
   level: string
   location: string
+  /** Id de uma competência do catálogo; vazio = sem filtro. */
+  skillId: string
 }

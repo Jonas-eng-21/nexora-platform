@@ -10,12 +10,13 @@ import Pagination from '@/shared/ui/Pagination.vue'
 import SelectField from '@/shared/ui/SelectField.vue'
 import TextField from '@/shared/ui/TextField.vue'
 import { useAreas } from '@/features/students/composables/useAreas'
+import { studentApi } from '@/features/students/api/studentApi'
 import { useMatchingSignals } from '@/features/students/composables/useMatchingSignals'
 import { JOB_LEVEL_OPTIONS, WORK_MODEL_OPTIONS } from '@/features/students/labels'
 import { jobApi } from '../api/jobApi'
 import JobCard from '../components/JobCard.vue'
 import type { Job, JobFilters, RecommendedJob } from '../types'
-import type { Page } from '@/features/students/types'
+import type { Page, Skill } from '@/features/students/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,9 +27,22 @@ const { lacksData } = useMatchingSignals()
 const q = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
 const view = computed(() => (q('visao') === 'todas' ? 'todas' : 'recomendadas'))
 const page = computed(() => Math.max(0, Number.parseInt(q('pagina'), 10) || 0))
-const filters = computed<JobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local') }))
-const draft = reactive<JobFilters>({ search: '', area: '', workModel: '', level: '', location: '' })
+const filters = computed<JobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local'), skillId: q('competencia') }))
+const draft = reactive<JobFilters>({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' })
 const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
+
+// O catálogo de competências só é lido quando o formulário de filtros aparece (visão "Todas as vagas").
+const skills = useLoader<Skill[]>(async () => {
+  const all: Skill[] = []
+  for (let p = 0, totalPages = 1; p < totalPages; p++) {
+    const result = await studentApi.searchCatalog('', p, 100)
+    all.push(...result.content)
+    totalPages = result.totalPages
+  }
+  return all
+}, { immediate: false })
+const skillOptions = computed(() => (skills.data.value ?? []).map((s) => ({ value: s.id, label: s.name })))
+watch(view, (v) => { if (v === 'todas' && !skills.data.value && !skills.loading.value) void skills.load() }, { immediate: true })
 
 const list = useLoader<Page<Job> | Page<RecommendedJob>>(
   () => (view.value === 'todas' ? jobApi.search(filters.value, page.value) : jobApi.recommended(page.value)),
@@ -58,6 +72,7 @@ const applyFilters = () => {
   if (draft.workModel) query.modelo = draft.workModel
   if (draft.level) query.nivel = draft.level
   if (draft.location.trim()) query.local = draft.location.trim()
+  if (draft.skillId) query.competencia = draft.skillId
   return go(query)
 }
 const clearFilters = () => go({ visao: 'todas' })
@@ -80,6 +95,7 @@ const setPage = (p: number) => router.push({ name: 'student-jobs', query: { ...r
         <SelectField v-model="draft.workModel" label="Modelo de trabalho" name="modelo" :show-optional="false" placeholder="Todos" :options="WORK_MODEL_OPTIONS" />
         <SelectField v-model="draft.level" label="Nível" name="nivel" :show-optional="false" placeholder="Todos" :options="JOB_LEVEL_OPTIONS" />
         <TextField v-model="draft.location" label="Localização" name="local" :show-optional="false" />
+        <SelectField v-model="draft.skillId" label="Competência" name="competencia" :show-optional="false" placeholder="Todas" :options="skillOptions" />
       </div>
       <div class="flex flex-wrap gap-2">
         <BaseButton type="submit">Filtrar</BaseButton>

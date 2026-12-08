@@ -10,7 +10,7 @@ import { jobApi } from '../api/jobApi'
 
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
 vi.mock('../api/jobApi', () => ({ jobApi: { search: vi.fn(), get: vi.fn(), recommended: vi.fn(), match: vi.fn() } }))
-vi.mock('@/features/students/api/studentApi', () => ({ studentApi: { listAreas: vi.fn(), getSkills: vi.fn(), getResume: vi.fn() } }))
+vi.mock('@/features/students/api/studentApi', () => ({ studentApi: { listAreas: vi.fn(), getSkills: vi.fn(), getResume: vi.fn(), searchCatalog: vi.fn() } }))
 vi.mock('@/features/universities/api/affiliationApi', () => ({ affiliationApi: { eligibility: vi.fn() } }))
 vi.mock('@/features/applications/api/applicationApi', () => ({ applicationApi: { listOwn: vi.fn(), apply: vi.fn() } }))
 
@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.mocked(studentApi.listAreas).mockResolvedValue([{ code: 'BACKEND', label: 'Backend' }, { code: 'FRONTEND', label: 'Frontend' }])
   vi.mocked(studentApi.getSkills).mockResolvedValue([skill('s1', 'Java')])
   vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: ['BACKEND'] } as never)
+  vi.mocked(studentApi.searchCatalog).mockReset().mockResolvedValue({ content: [skill('s1', 'Java'), skill('s2', 'Docker')], page: 0, size: 100, totalElements: 2, totalPages: 1 })
 })
 
 describe('JobsView', () => {
@@ -70,28 +71,58 @@ describe('JobsView', () => {
     const { wrapper, router } = await mountAt('/estudante/vagas')
     await wrapper.findAll('button').find((b) => b.text() === 'Todas as vagas')!.trigger('click')
     await settle()
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
 
     await wrapper.get('input[name="busca"]').setValue('java')
     await wrapper.get('select[name="area"]').setValue('BACKEND')
     await wrapper.get('select[name="modelo"]').setValue('REMOTE')
     await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
     await settle()
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: '', location: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: '', location: '', skillId: '' }, 0)
     expect(router.currentRoute.value.query).toMatchObject({ visao: 'todas', busca: 'java', area: 'BACKEND', modelo: 'REMOTE' })
 
     await wrapper.findAll('button').find((b) => b.text() === 'Limpar filtros')!.trigger('click')
     await settle()
     expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
   })
 
   it('restores filters from the URL on load (shareable link)', async () => {
     vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
     const { wrapper } = await mountAt('/estudante/vagas?visao=todas&busca=vue&nivel=INTERNSHIP')
-    expect(jobApi.search).toHaveBeenCalledWith({ search: 'vue', area: '', workModel: '', level: 'INTERNSHIP', location: '' }, 0)
+    expect(jobApi.search).toHaveBeenCalledWith({ search: 'vue', area: '', workModel: '', level: 'INTERNSHIP', location: '', skillId: '' }, 0)
     expect((wrapper.get('input[name="busca"]').element as HTMLInputElement).value).toBe('vue')
     expect(wrapper.text()).toContain('Nenhuma vaga encontrada')
+  })
+
+  it('filters by skill from the catalog, keeps it in the URL and clears it with the other filters', async () => {
+    vi.mocked(jobApi.recommended).mockResolvedValue(page([]) as never)
+    vi.mocked(jobApi.search).mockResolvedValue(page([job('j1', 'Estágio Backend')]) as never)
+    const { wrapper, router } = await mountAt('/estudante/vagas')
+    expect(studentApi.searchCatalog).not.toHaveBeenCalled() // a lista recomendada não precisa do catálogo
+    await wrapper.findAll('button').find((b) => b.text() === 'Todas as vagas')!.trigger('click')
+    await settle()
+    const options = wrapper.findAll('select[name="competencia"] option').map((o) => o.text())
+    expect(options).toEqual(['Todas', 'Java', 'Docker'])
+
+    await wrapper.get('select[name="competencia"]').setValue('s2')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2' }, 0)
+    expect(router.currentRoute.value.query).toEqual({ visao: 'todas', competencia: 's2' })
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Limpar filtros')!.trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
+    expect((wrapper.get('select[name="competencia"]').element as HTMLSelectElement).value).toBe('')
+  })
+
+  it('restores the skill filter from a shared link', async () => {
+    vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/estudante/vagas?visao=todas&competencia=s2')
+    expect(jobApi.search).toHaveBeenCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2' }, 0)
+    expect((wrapper.get('select[name="competencia"]').element as HTMLSelectElement).value).toBe('s2')
   })
 
   it('shows an API failure with a retry action', async () => {

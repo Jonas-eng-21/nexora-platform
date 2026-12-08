@@ -12,6 +12,7 @@ export const jobApi = {
           workModel: filters.workModel || undefined,
           level: filters.level || undefined,
           location: filters.location || undefined,
+          skillId: filters.skillId || undefined,
           page,
           size,
         },
