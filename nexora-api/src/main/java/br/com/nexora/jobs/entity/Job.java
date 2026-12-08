@@ -1,5 +1,6 @@
 package br.com.nexora.jobs.entity;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -70,6 +71,18 @@ public class Job {
 	@Column(nullable = false, length = 20)
 	private JobStatus status;
 
+	/** Opcional (V22). Informativo: não entra no matching. */
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private JobShift shift;
+
+	/** Faixa de bolsa/salário em reais (V22); qualquer ponta pode faltar. Informativa: não entra no matching. */
+	@Column(name = "salary_min", precision = 10, scale = 2)
+	private BigDecimal salaryMin;
+
+	@Column(name = "salary_max", precision = 10, scale = 2)
+	private BigDecimal salaryMax;
+
 	@ElementCollection
 	@CollectionTable(name = "job_skills", joinColumns = @JoinColumn(name = "job_id"))
 	private Set<JobSkill> skills = new HashSet<>();
@@ -94,13 +107,16 @@ public class Job {
 
 	/** Substituição integral dos dados descritivos: campo opcional ausente ou em branco é gravado como nulo. */
 	public void updateDetails(String title, String description, ProfessionalArea area, String location, WorkModel workModel,
-			JobLevel level) {
+			JobLevel level, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax) {
 		this.title = title.strip();
 		this.description = description.strip();
 		this.area = area;
 		this.location = location == null || location.isBlank() ? null : location.strip();
 		this.workModel = workModel;
 		this.level = level;
+		this.shift = shift;
+		this.salaryMin = salaryMin;
+		this.salaryMax = salaryMax;
 	}
 
 	public void changeStatus(JobStatus status) {

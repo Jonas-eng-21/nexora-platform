@@ -1,5 +1,6 @@
 package br.com.nexora.jobs.service;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.nexora.jobs.dto.PublicJobDetail;
 import br.com.nexora.jobs.dto.PublicJobSummary;
 import br.com.nexora.jobs.entity.JobLevel;
+import br.com.nexora.jobs.entity.JobShift;
 import br.com.nexora.jobs.repository.JobRepository;
 import br.com.nexora.shared.domain.ProfessionalArea;
 import br.com.nexora.shared.domain.WorkModel;
@@ -32,9 +34,9 @@ public class PublicJobService {
 
 	@Transactional(readOnly = true)
 	public Page<PublicJobSummary> search(String search, ProfessionalArea area, String location, WorkModel workModel,
-			JobLevel level, Pageable pageable) {
+			JobLevel level, JobShift shift, BigDecimal minSalary, Pageable pageable) {
 		return jobRepository
-				.searchOpen(literal(search), area, literal(location), workModel, level, pageable)
+				.searchOpen(literal(search), area, literal(location), workModel, level, shift, minSalary, pageable)
 				.map(PublicJobSummary::from);
 	}
 

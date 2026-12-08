@@ -1,13 +1,17 @@
 package br.com.nexora.jobs.dto;
 
+import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 
 import br.com.nexora.jobs.entity.JobLevel;
+import br.com.nexora.jobs.entity.JobShift;
 import br.com.nexora.jobs.entity.JobStatus;
 import br.com.nexora.shared.domain.ProfessionalArea;
 import br.com.nexora.shared.domain.WorkModel;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +27,11 @@ public record CreateJobRequest(
 		@NotNull WorkModel workModel,
 		@NotNull JobLevel level,
 		@Schema(description = "Opcional; padrão OPEN.") JobStatus status,
+		@Schema(description = "Turno (opcional). Informativo: não entra no cálculo de compatibilidade.") JobShift shift,
+		@Schema(description = "Bolsa/salário mínimo em reais (opcional), até 2 casas decimais.")
+		@DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal salaryMin,
+		@Schema(description = "Bolsa/salário máximo em reais (opcional); não pode ser menor que o mínimo.")
+		@DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal salaryMax,
 		@Schema(description = "IDs do catálogo de competências. Ao menos uma.")
 		@NotEmpty @Size(max = 30) Set<@NotNull UUID> requiredSkillIds,
 		@Schema(description = "IDs do catálogo de competências. Não podem repetir as obrigatórias.")

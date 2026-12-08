@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.nexora.jobs.dto.PublicJobDetail;
 import br.com.nexora.jobs.dto.PublicJobSummary;
 import br.com.nexora.jobs.entity.JobLevel;
+import br.com.nexora.jobs.entity.JobShift;
 import br.com.nexora.jobs.service.PublicJobService;
 import br.com.nexora.shared.domain.AreaCatalogController.AreaResponse;
 import br.com.nexora.shared.domain.ProfessionalArea;
@@ -47,10 +50,12 @@ public class PublicJobController {
 			@RequestParam(required = false) String location,
 			@RequestParam(required = false) WorkModel workModel,
 			@RequestParam(required = false) JobLevel level,
+			@RequestParam(required = false) JobShift shift,
+			@RequestParam(required = false) BigDecimal minSalary,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size) {
 		return PageResponse.from(
-				publicJobService.search(search, area, location, workModel, level,
+				publicJobService.search(search, area, location, workModel, level, shift, minSalary,
 						PageResponse.pageable(page, size, MAX_PAGE_SIZE, NEWEST_FIRST)),
 				summary -> summary);
 	}

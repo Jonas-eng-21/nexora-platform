@@ -1,5 +1,6 @@
 package br.com.nexora.jobs.controller;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.springframework.data.domain.Sort;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.nexora.jobs.dto.CreateJobRequest;
 import br.com.nexora.jobs.dto.JobResponse;
 import br.com.nexora.jobs.entity.JobLevel;
+import br.com.nexora.jobs.entity.JobShift;
 import br.com.nexora.jobs.entity.JobStatus;
 import br.com.nexora.shared.domain.ProfessionalArea;
 import br.com.nexora.shared.domain.WorkModel;
@@ -47,18 +49,21 @@ public class JobController {
 	@GetMapping
 	@Operation(summary = "Pesquisar vagas abertas de empresas ativas",
 			description = "Oculta vagas encerradas, excluídas logicamente ou de empresas suspensas. "
-					+ "Permite filtrar por termo livre (search), área, localização, modelo de trabalho, nível e competência.")
+					+ "Permite filtrar por termo livre (search), área, localização, modelo de trabalho, nível, turno, bolsa mínima (minSalary: vagas cuja maior bolsa informada é ao menos "
+					+ "esse valor; vagas sem bolsa informada ficam de fora) e competência.")
 	public PageResponse<JobResponse> searchOpen(
 			@RequestParam(required = false) String search,
 			@RequestParam(required = false) ProfessionalArea area,
 			@RequestParam(required = false) String location,
 			@RequestParam(required = false) WorkModel workModel,
 			@RequestParam(required = false) JobLevel level,
+			@RequestParam(required = false) JobShift shift,
+			@RequestParam(required = false) BigDecimal minSalary,
 			@RequestParam(required = false) UUID skillId,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return PageResponse.from(
-				jobService.searchOpen(search, area, location, workModel, level, skillId,
+				jobService.searchOpen(search, area, location, workModel, level, shift, minSalary, skillId,
 						PageResponse.pageable(page, size, NEWEST_FIRST)),
 				response -> response);
 	}
