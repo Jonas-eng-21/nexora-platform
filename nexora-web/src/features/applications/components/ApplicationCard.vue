@@ -1,12 +1,35 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatDate } from '@/shared/format'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
+import { jobApi } from '@/features/jobs/api/jobApi'
 import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE, RESUME_TYPE_LABEL } from '../labels'
 import type { ApplicationSummary } from '../types'
 import ResumeViewer from './ResumeViewer.vue'
 
-defineProps<{ application: ApplicationSummary }>()
+const props = defineProps<{ application: ApplicationSummary }>()
+
+// A nota atual só é calculada quando a pessoa pede: uma chamada por clique, nunca uma por cartão ao abrir a lista.
+// Compara a nota estruturada com a estruturada do envio (o semântico, quando ligado, não entra na comparação).
+const current = ref<number | null>(null)
+const comparing = ref(false)
+const compareError = ref(false)
+async function compare() {
+  comparing.value = true
+  compareError.value = false
+  try {
+    current.value = (await jobApi.match(props.application.jobId)).match.structuredScore
+  } catch {
+    compareError.value = true
+  } finally {
+    comparing.value = false
+  }
+}
+function change(now: number, then: number) {
+  const diff = now - then
+  return diff === 0 ? 'igual à do envio' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} desde o envio`
+}
 
 const CAUSE: Record<string, string> = {
   ACADEMIC_AFFILIATION_REVOKED: 'seu vínculo acadêmico foi revogado. Para voltar a se candidatar, solicite um novo vínculo.',
@@ -31,6 +54,15 @@ const GENERIC_NEXT_STEP = 'O histórico e o documento foram mantidos. Depois de 
       <StatusBadge :tone="APPLICATION_STATUS_TONE[application.status]">{{ APPLICATION_STATUS_LABEL[application.status] }}</StatusBadge>
     </div>
     <p class="mt-2 text-sm text-muted">Enviada em {{ formatDate(application.appliedAt) }} · {{ RESUME_TYPE_LABEL[application.resumeType] }}</p>
+    <div class="mt-2 space-y-1 text-sm" data-testid="score-at-application">
+      <template v-if="application.matchScoreAtApplication !== null">
+        <p>Nota no envio: <span class="font-medium tabular-nums">{{ application.matchScoreAtApplication }}/100</span> <span class="text-muted">(estruturada, calculada no momento do envio)</span></p>
+        <p v-if="current !== null">Nota estruturada atual: <span class="font-medium tabular-nums">{{ current }}/100</span> <span class="text-muted">({{ change(current, application.matchScoreAtApplication) }})</span></p>
+        <p v-else-if="compareError" class="text-muted">Não foi possível calcular a nota atual (a vaga pode não estar mais aberta).</p>
+        <button v-if="current === null" type="button" data-testid="compare-score" :disabled="comparing" class="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 disabled:opacity-60" @click="compare">{{ comparing ? 'Calculando…' : 'Comparar com a nota atual' }}</button>
+      </template>
+      <p v-else class="text-muted">Nota no envio: não registrada (candidatura anterior ao registro ou currículo-base sem dados para comparar).</p>
+    </div>
     <p v-if="application.status === 'REJECTED' && application.statusReason" class="mt-2 text-sm" data-testid="rejection-reason">
       <span class="font-medium">Motivo da rejeição:</span> {{ application.statusReason }}
     </p>

@@ -33,6 +33,8 @@ export interface ApplicationSummary {
   suspendedAt: string | null
   /** Motivo da empresa; só vem preenchido em candidatura rejeitada com motivo. */
   statusReason: string | null
+  /** Nota estruturada (0 a 100) no momento do envio; nula se não registrada. Não é a nota atual. */
+  matchScoreAtApplication: number | null
 }
 
 /** GET /applications/{id}/resume quando PLATFORM. */

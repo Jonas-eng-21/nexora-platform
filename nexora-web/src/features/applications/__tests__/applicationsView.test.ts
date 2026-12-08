@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { ApiError } from '@/shared/api/apiError'
 import { mountAt, resetDom, settle } from '@/test/mountApp'
+import { jobApi } from '@/features/jobs/api/jobApi'
 import { applicationApi } from '../api/applicationApi'
 
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
+vi.mock('@/features/jobs/api/jobApi', () => ({ jobApi: { match: vi.fn() } }))
 vi.mock('../api/applicationApi', () => ({ applicationApi: { listOwn: vi.fn(), readResume: vi.fn(), apply: vi.fn() } }))
 
-const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`, suspensionReason: string | null = null, suspendedAt: string | null = null, statusReason: string | null = null) => ({
+const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`, suspensionReason: string | null = null, suspendedAt: string | null = null, statusReason: string | null = null, matchScoreAtApplication: number | null = null) => ({
   id, jobId: `j${id}`, jobTitle: title, companyName: 'ACME Tech', status, resumeType, appliedAt: '2026-11-12T10:00:00Z', updatedAt: '2026-11-12T10:00:00Z',
-  suspensionReason, suspendedAt, statusReason,
+  suspensionReason, suspendedAt, statusReason, matchScoreAtApplication,
 })
 const page = (content: unknown[], totalPages = 1) => ({ content, page: 0, size: 10, totalElements: content.length, totalPages })
 
@@ -81,6 +83,60 @@ describe('ApplicationsView', () => {
     const { wrapper } = await mountAt('/estudante/candidaturas')
     expect(wrapper.find('[data-testid="rejection-reason"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Motivo da rejeição')
+  })
+
+  describe('score at application', () => {
+    const withScore = (score: number | null) => page([app('1', 'SUBMITTED', 'PLATFORM', 'Vaga 1', null, null, null, score)]) as never
+    const current = (structured: number, hybrid = structured) => ({ jobId: 'j1', jobTitle: 'Vaga 1', match: { score: hybrid, structuredScore: structured, scoreType: hybrid === structured ? 'STRUCTURED' : 'HYBRID' } }) as never
+
+    it('shows the score recorded at the moment of the application, without fetching anything', async () => {
+      vi.mocked(applicationApi.listOwn).mockResolvedValue(withScore(72))
+      const { wrapper } = await mountAt('/estudante/candidaturas')
+      const block = wrapper.get('[data-testid="score-at-application"]')
+      expect(block.text()).toContain('Nota no envio: 72/100')
+      expect(block.text()).toContain('estruturada')
+      expect(jobApi.match).not.toHaveBeenCalled()
+    })
+
+    it('compares with the current structured score only on request, saying how much it changed', async () => {
+      vi.mocked(applicationApi.listOwn).mockResolvedValue(withScore(72))
+      vi.mocked(jobApi.match).mockResolvedValue(current(80, 91))
+      const { wrapper } = await mountAt('/estudante/candidaturas')
+      await wrapper.get('[data-testid="compare-score"]').trigger('click')
+      await flushPromises()
+      expect(jobApi.match).toHaveBeenCalledWith('j1')
+      const text = wrapper.get('[data-testid="score-at-application"]').text()
+      expect(text).toContain('Nota estruturada atual: 80/100')
+      expect(text).toContain('+8 desde o envio')
+      expect(text).not.toContain('91')
+    })
+
+    it.each([[60, '−12 desde o envio'], [72, 'igual à do envio']])('describes a current score of %s as "%s"', async (now, phrase) => {
+      vi.mocked(applicationApi.listOwn).mockResolvedValue(withScore(72))
+      vi.mocked(jobApi.match).mockResolvedValue(current(now))
+      const { wrapper } = await mountAt('/estudante/candidaturas')
+      await wrapper.get('[data-testid="compare-score"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-testid="score-at-application"]').text()).toContain(phrase)
+    })
+
+    it('says so when there is no recorded score and offers no comparison', async () => {
+      vi.mocked(applicationApi.listOwn).mockResolvedValue(withScore(null))
+      const { wrapper } = await mountAt('/estudante/candidaturas')
+      expect(wrapper.get('[data-testid="score-at-application"]').text()).toContain('Nota no envio: não registrada')
+      expect(wrapper.find('[data-testid="compare-score"]').exists()).toBe(false)
+    })
+
+    it('explains when the current score cannot be calculated, for example a closed job', async () => {
+      vi.mocked(applicationApi.listOwn).mockResolvedValue(withScore(72))
+      vi.mocked(jobApi.match).mockRejectedValue(new ApiError(404, 'JOB_NOT_FOUND', 'Vaga não encontrada.'))
+      const { wrapper } = await mountAt('/estudante/candidaturas')
+      await wrapper.get('[data-testid="compare-score"]').trigger('click')
+      await flushPromises()
+      const text = wrapper.get('[data-testid="score-at-application"]').text()
+      expect(text).toContain('Não foi possível calcular a nota atual')
+      expect(text).toContain('Nota no envio: 72/100')
+    })
   })
 
   it('the status filter really filters through the API and the URL', async () => {
