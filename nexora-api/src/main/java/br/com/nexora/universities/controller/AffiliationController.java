@@ -57,7 +57,7 @@ public class AffiliationController {
 					+ "pendente (AFFILIATION_ALREADY_PENDING) ou vínculo aprovado (AFFILIATION_ALREADY_APPROVED).")
 	public AffiliationResponse request(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser principal,
 			@Valid @RequestBody RequestAffiliationRequest request) {
-		return affiliationService.request(principal.id(), request.universityId());
+		return affiliationService.request(principal.id(), request.universityId(), request.requestMessage());
 	}
 
 	@GetMapping("/received")

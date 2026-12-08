@@ -58,6 +58,10 @@ public class UniversityAffiliation {
 	@Column(name = "decision_reason", length = 500)
 	private String decisionReason;
 
+	/** Mensagem opcional do estudante ao pedir o vínculo (V23); informativa, sem efeito nas regras. */
+	@Column(name = "request_message", updatable = false, length = 500)
+	private String requestMessage;
+
 	@Column(name = "revoked_by")
 	private UUID revokedBy;
 
@@ -72,7 +76,8 @@ public class UniversityAffiliation {
 	private Instant updatedAt;
 
 	/** Todo vínculo nasce como solicitação pendente. */
-	public UniversityAffiliation(Student student, University university) {
+	public UniversityAffiliation(Student student, University university, String requestMessage) {
+		this.requestMessage = requestMessage == null || requestMessage.isBlank() ? null : requestMessage.strip();
 		this.student = student;
 		this.university = university;
 		this.status = AffiliationStatus.PENDING;

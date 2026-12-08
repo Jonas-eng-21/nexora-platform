@@ -43,7 +43,7 @@ public class AffiliationService {
 	 * os índices únicos parciais do banco são a garantia final contra duas solicitações simultâneas.
 	 */
 	@Transactional
-	public AffiliationResponse request(UUID studentUserId, UUID universityId) {
+	public AffiliationResponse request(UUID studentUserId, UUID universityId, String requestMessage) {
 		Student student = studentProfileService.getByUserId(studentUserId);
 		University university = universityRepository.findById(universityId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "UNIVERSITY_NOT_FOUND",
@@ -60,7 +60,7 @@ public class AffiliationService {
 			throw new ApiException(HttpStatus.CONFLICT, "AFFILIATION_ALREADY_PENDING",
 					"Você já possui uma solicitação de vínculo aguardando análise.");
 		}
-		return AffiliationResponse.from(affiliationRepository.save(new UniversityAffiliation(student, university)));
+		return AffiliationResponse.from(affiliationRepository.save(new UniversityAffiliation(student, university, requestMessage)));
 	}
 
 	/** Histórico do estudante autenticado, do pedido mais recente para o mais antigo. */
