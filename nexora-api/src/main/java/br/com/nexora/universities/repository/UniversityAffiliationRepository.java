@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import br.com.nexora.universities.dto.AffiliationStatusCount;
 import br.com.nexora.universities.entity.AffiliationStatus;
 import br.com.nexora.universities.entity.UniversityAffiliation;
 import jakarta.persistence.LockModeType;
@@ -84,4 +85,13 @@ public interface UniversityAffiliationRepository extends JpaRepository<Universit
 	@EntityGraph(attributePaths = { "student", "university" })
 	@Query("select a from UniversityAffiliation a where (:status is null or a.status = :status)")
 	Page<UniversityAffiliation> searchAll(@Param("status") AffiliationStatus status, Pageable pageable);
+
+	/** Vínculos da universidade dona da conta, agrupados por situação (um GROUP BY, sem carregar entidades). */
+	@Query("""
+			select new br.com.nexora.universities.dto.AffiliationStatusCount(a.status, count(a))
+			from UniversityAffiliation a
+			where a.university.userId = :userId
+			group by a.status
+			""")
+	List<AffiliationStatusCount> countByStatusForUniversityUser(@Param("userId") UUID userId);
 }
