@@ -8,6 +8,7 @@ import AlertMessage from '@/shared/ui/AlertMessage.vue'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import LoadState from '@/shared/ui/LoadState.vue'
 import SectionCard from '@/shared/ui/SectionCard.vue'
+import StatusDistribution from '@/shared/ui/StatusDistribution.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
 import { applicationApi } from '@/features/applications/api/applicationApi'
 import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE } from '@/features/applications/labels'
@@ -25,7 +26,10 @@ const skills = useLoader(() => studentApi.getSkills().catch(missingProfile))
 const resume = useLoader(() => studentApi.getResume().catch(missingProfile))
 const eligibility = useEligibility()
 const applications = useLoader(() => applicationApi.listOwn('', 0, 3))
-const suspended = useLoader(() => applicationApi.listOwn('SUSPENDED', 0, 1))
+const summary = useLoader(() => applicationApi.summary())
+const suspendedCount = computed(() => summary.data.value?.applicationsByStatus.SUSPENDED ?? 0)
+const STATUSES = ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'SUSPENDED'] as const
+const distribution = computed(() => STATUSES.map((s) => ({ key: s, label: APPLICATION_STATUS_LABEL[s], value: summary.data.value?.applicationsByStatus[s] ?? 0 })))
 const recommended = useLoader(() => jobApi.recommended(0, 3).catch(missingProfile))
 
 const checklistLoading = computed(() => profile.loading.value || skills.loading.value || resume.loading.value || eligibility.loading.value || applications.loading.value)
@@ -44,8 +48,8 @@ const pending = computed(() => steps.value.filter((s) => !s.done).length)
   <div class="space-y-6">
     <h1 class="text-2xl font-semibold">Início</h1>
 
-    <AlertMessage v-if="(suspended.data.value?.totalElements ?? 0) > 0" tone="warning" data-testid="suspended-notice">
-      Você tem {{ suspended.data.value?.totalElements }} {{ suspended.data.value?.totalElements === 1 ? 'candidatura suspensa' : 'candidaturas suspensas' }}.
+    <AlertMessage v-if="suspendedCount > 0" tone="warning" data-testid="suspended-notice">
+      Você tem {{ suspendedCount }} {{ suspendedCount === 1 ? 'candidatura suspensa' : 'candidaturas suspensas' }}.
       <RouterLink to="/estudante/candidaturas?status=SUSPENDED" class="font-medium underline underline-offset-4">Ver candidaturas suspensas</RouterLink>
     </AlertMessage>
 
@@ -96,6 +100,24 @@ const pending = computed(() => steps.value.filter((s) => !s.done).length)
           <RouterLink to="/estudante/candidaturas" class="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Ver todas as candidaturas</RouterLink>
         </template>
       </LoadState>
+    </SectionCard>
+
+    <SectionCard title="Indicadores" description="Suas candidaturas, em qualquer situação.">
+      <div data-testid="indicators">
+        <LoadState :loading="summary.loading.value" :error="summary.error.value" label="Carregando indicadores…" @retry="summary.load">
+          <template v-if="summary.data.value">
+            <p v-if="summary.data.value.totalApplications === 0" class="text-sm text-muted">Você ainda não enviou candidaturas.</p>
+            <template v-else>
+              <dl class="mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <div><dt class="text-muted">Candidaturas enviadas</dt><dd class="font-medium tabular-nums">{{ summary.data.value.totalApplications }}</dd></div>
+                <div><dt class="text-muted">Em andamento</dt><dd class="font-medium tabular-nums">{{ summary.data.value.inProgressCount }}</dd></div>
+              </dl>
+              <h3 class="mb-2 text-base font-semibold">Por situação</h3>
+              <StatusDistribution :items="distribution" :total="summary.data.value.totalApplications" />
+            </template>
+          </template>
+        </LoadState>
+      </div>
     </SectionCard>
   </div>
 </template>

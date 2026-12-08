@@ -49,3 +49,10 @@ export interface ResumeSnapshot {
   resume: Resume
   skills: { id: string; name: string }[]
 }
+
+/** GET /students/me/summary */
+export interface StudentApplicationsSummary {
+  totalApplications: number
+  inProgressCount: number
+  applicationsByStatus: Record<ApplicationStatus, number>
+}

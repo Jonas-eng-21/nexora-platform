@@ -1,6 +1,6 @@
 import { http } from '@/shared/api/http'
 import type { Page } from '@/features/students/types'
-import type { ApplicationCreated, ApplicationStatus, ApplicationSummary, ResumeSnapshot, ResumeType } from '../types'
+import type { ApplicationCreated, ApplicationStatus, ApplicationSummary, ResumeSnapshot, ResumeType, StudentApplicationsSummary } from '../types'
 
 export type SentResume = { kind: 'snapshot'; snapshot: ResumeSnapshot } | { kind: 'pdf'; blob: Blob; filename: string }
 
@@ -12,6 +12,7 @@ export const applicationApi = {
     if (resumeType === 'PDF' && file) body.append('file', file)
     return http.post<ApplicationCreated>(`/jobs/${jobId}/applications`, body).then((r) => r.data)
   },
+  summary: () => http.get<StudentApplicationsSummary>('/students/me/summary').then((r) => r.data),
   listOwn: (status: ApplicationStatus | '', page: number, size = 10) =>
     http
       .get<Page<ApplicationSummary>>('/applications/me', { params: { status: status || undefined, page, size } })
