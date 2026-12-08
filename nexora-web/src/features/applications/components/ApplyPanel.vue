@@ -7,6 +7,7 @@ import AlertMessage from '@/shared/ui/AlertMessage.vue'
 import BaseButton from '@/shared/ui/BaseButton.vue'
 import ProgressBar from '@/shared/ui/ProgressBar.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
+import { useMatchingSignals } from '@/features/students/composables/useMatchingSignals'
 import { applicationApi } from '../api/applicationApi'
 import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE } from '../labels'
 import { validatePdf } from '../resumeFile'
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ applied: [application: ApplicationCreated] }>()
 
+const { lacksData } = useMatchingSignals()
 const resumeType = ref<ResumeType>('PLATFORM')
 const file = ref<File | null>(null)
 const fileError = ref('')
@@ -98,6 +100,11 @@ async function submit() {
           <span><span class="block font-medium">Arquivo PDF</span><span class="block text-sm text-muted">Até {{ formatMiB(MAX_PDF_BYTES) }}. O PDF é só um anexo: a compatibilidade continua calculada pelo currículo-base.</span></span>
         </label>
       </fieldset>
+
+      <AlertMessage v-if="resumeType === 'PDF' && lacksData" tone="info" data-testid="no-data-notice">
+        Seu currículo-base não tem competências nem áreas de interesse. O PDF é só um anexo e não entra no cálculo, então a empresa verá “Sem dados suficientes” na compatibilidade.
+        Preencha suas <RouterLink to="/estudante/perfil" class="font-medium underline underline-offset-4">competências</RouterLink> e suas <RouterLink to="/estudante/curriculo" class="font-medium underline underline-offset-4">áreas de interesse</RouterLink> para ela aparecer.
+      </AlertMessage>
 
       <div v-if="resumeType === 'PDF'" class="space-y-2">
         <label for="resume-file" class="block text-sm font-medium">Arquivo PDF</label>

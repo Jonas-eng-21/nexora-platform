@@ -5,7 +5,10 @@ import { ApiError, messageFor } from '@/shared/api/apiError'
 import { http } from '@/shared/api/http'
 import { MAX_PDF_BYTES } from '@/shared/format'
 import { applicationApi } from '../api/applicationApi'
+import { studentApi } from '@/features/students/api/studentApi'
 import ApplyPanel from '../components/ApplyPanel.vue'
+
+vi.mock('@/features/students/api/studentApi', () => ({ studentApi: { getSkills: vi.fn(), getResume: vi.fn() } }))
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { render: () => null } }] })
 const created = { id: 'ap1', jobId: 'j1', jobTitle: 'Dev', companyName: 'ACME', resumeType: 'PLATFORM', resumeFileName: null, resumeFileSize: null, status: 'SUBMITTED', createdAt: '2026-11-17T10:00:00Z' }
@@ -26,7 +29,11 @@ async function choosePdf(wrapper: ReturnType<typeof panel>, file: File) {
 }
 
 describe('ApplyPanel', () => {
-  beforeEach(() => { vi.spyOn(applicationApi, 'apply') })
+  beforeEach(() => {
+    vi.spyOn(applicationApi, 'apply')
+    vi.mocked(studentApi.getSkills).mockResolvedValue([{ id: 's1', name: 'Java' }] as never)
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: ['BACKEND'] } as never)
+  })
 
   it('blocks the application for an ineligible student and points to the affiliation page', () => {
     const wrapper = panel({ eligible: false })
@@ -115,6 +122,49 @@ describe('ApplyPanel', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain(text)
+  })
+})
+
+describe('ApplyPanel without comparable resume data', () => {
+  beforeEach(() => {
+    vi.mocked(studentApi.getSkills).mockResolvedValue([{ id: 's1', name: 'Java' }] as never)
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: ['BACKEND'] } as never)
+  })
+  const noData = () => {
+    vi.mocked(studentApi.getSkills).mockResolvedValue([] as never)
+    vi.mocked(studentApi.getResume).mockResolvedValue({ interestAreas: [] } as never)
+  }
+  const NOTICE = 'Sem dados suficientes'
+
+  it('warns, with links to fill the profile, when a PDF is chosen and the base resume has no skills or areas', async () => {
+    noData()
+    const wrapper = panel()
+    await flushPromises()
+    await wrapper.get('input[value="PDF"]').setValue(true)
+    const notice = wrapper.get('[data-testid="no-data-notice"]')
+    expect(notice.text()).toContain(NOTICE)
+    expect(notice.text()).toContain('só um anexo')
+    const hrefs = notice.findAll('a').map((a) => a.attributes('href'))
+    expect(hrefs).toEqual(['/estudante/perfil', '/estudante/curriculo'])
+  })
+
+  it('does not warn when the platform resume is chosen', async () => {
+    noData()
+    const wrapper = panel()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="no-data-notice"]').exists()).toBe(false)
+  })
+
+  it('does not warn for a PDF when the student already has skills or interest areas', async () => {
+    const wrapper = panel()
+    await flushPromises()
+    await wrapper.get('input[value="PDF"]').setValue(true)
+    expect(wrapper.find('[data-testid="no-data-notice"]').exists()).toBe(false)
+    vi.mocked(studentApi.getSkills).mockResolvedValue([] as never)
+    const onlyAreas = panel()
+    await flushPromises()
+    await onlyAreas.get('input[value="PDF"]').setValue(true)
+    expect(onlyAreas.find('[data-testid="no-data-notice"]').exists()).toBe(false)
   })
 })
 
