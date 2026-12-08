@@ -21,6 +21,15 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
 
 	Optional<Job> findByIdAndDeletedAtIsNull(UUID id);
 
+	/** Vagas abertas e não excluídas da empresa dona da conta (uma consulta, sem carregar entidades). */
+	@Query("""
+			SELECT count(j) FROM Job j
+			WHERE j.company.userId = :userId
+			  AND j.deletedAt IS NULL
+			  AND j.status = br.com.nexora.jobs.entity.JobStatus.OPEN
+			""")
+	long countOpenByCompanyUserId(@Param("userId") UUID userId);
+
 	Optional<Job> findByIdAndCompanyIdAndDeletedAtIsNull(UUID id, UUID companyId);
 
 	@Query("""

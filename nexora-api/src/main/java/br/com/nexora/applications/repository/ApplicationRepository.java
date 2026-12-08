@@ -2,6 +2,7 @@ package br.com.nexora.applications.repository;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -12,6 +13,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import br.com.nexora.applications.dto.ApplicationStatusCount;
 import br.com.nexora.applications.entity.Application;
 import br.com.nexora.applications.entity.ApplicationStatus;
 import br.com.nexora.applications.entity.SuspensionReason;
@@ -80,4 +82,16 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 			""")
 	Page<Application> searchByJob(@Param("jobId") UUID jobId, @Param("status") ApplicationStatus status,
 			Pageable pageable);
+
+	/**
+	 * Candidaturas das vagas não excluídas da empresa dona da conta, agrupadas por andamento (um GROUP BY, sem
+	 * carregar entidades). Estados sem candidatura não aparecem na lista.
+	 */
+	@Query("""
+			select new br.com.nexora.applications.dto.ApplicationStatusCount(a.status, count(a))
+			from Application a
+			where a.job.company.userId = :userId and a.job.deletedAt is null
+			group by a.status
+			""")
+	List<ApplicationStatusCount> countByStatusForCompanyUser(@Param("userId") UUID userId);
 }
