@@ -12,6 +12,11 @@ const CAUSE: Record<string, string> = {
   ACADEMIC_AFFILIATION_REVOKED: 'seu vínculo acadêmico foi revogado. Para voltar a se candidatar, solicite um novo vínculo.',
   UNIVERSITY_SUSPENDED: 'a conta da sua universidade foi suspensa. Seu vínculo só volta a valer quando a universidade for reativada.',
 }
+const NEXT_STEP: Record<string, string> = {
+  ACADEMIC_AFFILIATION_REVOKED: 'O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou do administrador.',
+  UNIVERSITY_SUSPENDED: 'O histórico e o documento foram mantidos. Quando a administração reativar a universidade, a empresa responsável ou o administrador poderá reativar a candidatura.',
+}
+const GENERIC_NEXT_STEP = 'O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou do administrador.'
 </script>
 
 <template>
@@ -34,7 +39,7 @@ const CAUSE: Record<string, string> = {
         <span v-if="application.suspendedAt">Suspensa em {{ formatDate(application.suspendedAt) }}, porque </span><span v-else>Suspensa porque </span>{{ CAUSE[application.suspensionReason] }}
       </p>
       <p v-else>Candidatura suspensa porque seu vínculo acadêmico deixou de valer.</p>
-      <p>O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou do administrador.</p>
+      <p>{{ (application.suspensionReason && NEXT_STEP[application.suspensionReason]) || GENERIC_NEXT_STEP }}</p>
       <RouterLink to="/estudante/vinculo" class="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Ver meu vínculo acadêmico</RouterLink>
     </div>
 

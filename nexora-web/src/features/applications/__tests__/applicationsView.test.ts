@@ -34,6 +34,7 @@ describe('ApplicationsView', () => {
     expect(text).toContain('Suspensa em')
     expect(text).toContain('seu vínculo acadêmico foi revogado')
     expect(text).toContain('novo vínculo')
+    expect(text).toContain('Depois de regularizar o vínculo')
     expect(text).toContain('empresa responsável ou do administrador')
     expect(text).toContain('histórico')
     expect(wrapper.get('article a[href="/estudante/vinculo"]').text()).toContain('vínculo')
@@ -45,7 +46,9 @@ describe('ApplicationsView', () => {
     const text = wrapper.get('article').text()
     expect(text).toContain('conta da sua universidade foi suspensa')
     expect(text).not.toContain('foi revogado')
-    expect(text).toContain('empresa responsável ou do administrador')
+    expect(text).not.toContain('regularizar o vínculo')
+    expect(text).toContain('Quando a administração reativar a universidade')
+    expect(text).toContain('empresa responsável ou o administrador poderá reativar a candidatura')
     expect(wrapper.get('article a[href="/estudante/vinculo"]').text()).toContain('vínculo')
   })
 
