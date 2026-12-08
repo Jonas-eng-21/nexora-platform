@@ -9,7 +9,7 @@ import { companyApplicationApi } from '@/features/applications/api/companyApplic
 import { companyApi } from '../api/companyApi'
 
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
-vi.mock('../api/companyApi', () => ({ companyApi: { getProfile: vi.fn(), saveProfile: vi.fn() } }))
+vi.mock('../api/companyApi', () => ({ companyApi: { getProfile: vi.fn(), saveProfile: vi.fn(), getSummary: vi.fn() } }))
 vi.mock('@/features/students/api/studentApi', () => ({ studentApi: { listAreas: vi.fn(), searchCatalog: vi.fn(), addCatalogSkill: vi.fn() } }))
 vi.mock('@/features/jobs/api/jobManagementApi', () => ({ jobManagementApi: { listMine: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), close: vi.fn(), reopen: vi.fn(), remove: vi.fn() } }))
 vi.mock('@/features/applications/api/companyApplicationApi', () => ({ companyApplicationApi: { listForJob: vi.fn(), changeStatus: vi.fn(), reactivate: vi.fn() } }))
@@ -56,17 +56,61 @@ describe('company profile', () => {
   })
 })
 
+const summary = (over: Record<string, unknown> = {}) => ({
+  openJobsCount: 2, totalApplications: 7,
+  applicationsByStatus: { SUBMITTED: 3, IN_REVIEW: 1, APPROVED: 2, REJECTED: 1, SUSPENDED: 0 },
+  approvedCount: 2, decidedCount: 3, approvalRatePercent: 67, ...over,
+})
+
 describe('company home', () => {
-  it('lists open jobs with the number of applications waiting for analysis', async () => {
+  beforeEach(() => {
     vi.mocked(companyApi.getProfile).mockResolvedValue(profile)
+    vi.mocked(companyApi.getSummary).mockResolvedValue(summary() as never)
+  })
+
+  it('shows the waiting count first and the indicators from one summary call, without one request per job', async () => {
     vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([job('j1', 'Estágio Backend'), job('j2', 'Dados Trainee')]) as never)
-    vi.mocked(companyApplicationApi.listForJob).mockImplementation(async (jobId) => ({ ...page([]), totalElements: jobId === 'j1' ? 3 : 0 }) as never)
     const { wrapper } = await mountAt('/empresa', 'COMPANY')
-    expect(companyApplicationApi.listForJob).toHaveBeenCalledWith('j1', 'SUBMITTED', 0, 1)
-    expect(wrapper.text()).toContain('3 candidaturas aguardando análise')
-    expect(wrapper.text()).toContain('Nenhuma candidatura aguardando análise')
+    expect(companyApi.getSummary).toHaveBeenCalledTimes(1)
+    expect(companyApplicationApi.listForJob).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="waiting"]').text()).toContain('3 candidaturas aguardando análise')
+    const indicators = wrapper.get('[data-testid="indicators"]').text()
+    expect(indicators).toContain('Vagas abertas')
+    expect(indicators).toContain('Candidaturas recebidas')
+    for (const label of ['Enviada', 'Em análise', 'Aprovada', 'Rejeitada', 'Suspensa']) expect(indicators).toContain(label)
+    expect(wrapper.get('[data-testid="approval-rate"]').text()).toContain('67% (2 de 3 decididas)')
+    expect(wrapper.text()).toContain('Estágio Backend')
     expect(wrapper.text()).not.toMatch(/bem-vind/i)
     expect(wrapper.find('a[href="/empresa/vagas/j1/candidaturas?status=SUBMITTED"]').exists()).toBe(true)
+  })
+
+  it('shows zeros and says there are no decided applications instead of a rate', async () => {
+    vi.mocked(companyApi.getSummary).mockResolvedValue(summary({
+      openJobsCount: 0, totalApplications: 0, applicationsByStatus: { SUBMITTED: 0, IN_REVIEW: 0, APPROVED: 0, REJECTED: 0, SUSPENDED: 0 },
+      approvedCount: 0, decidedCount: 0, approvalRatePercent: null,
+    }) as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/empresa', 'COMPANY')
+    expect(wrapper.get('[data-testid="waiting"]').text()).toContain('Nenhuma candidatura aguardando análise')
+    expect(wrapper.get('[data-testid="approval-rate"]').text()).toContain('Sem candidaturas decididas')
+    expect(wrapper.get('[data-testid="approval-rate"]').text()).not.toContain('%')
+    expect(wrapper.text()).toContain('Nenhuma vaga aberta')
+  })
+
+  it('uses the singular for one waiting application', async () => {
+    vi.mocked(companyApi.getSummary).mockResolvedValue(summary({ applicationsByStatus: { SUBMITTED: 1, IN_REVIEW: 0, APPROVED: 0, REJECTED: 0, SUSPENDED: 0 } }) as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([job('j1', 'Estágio Backend')]) as never)
+    const { wrapper } = await mountAt('/empresa', 'COMPANY')
+    expect(wrapper.get('[data-testid="waiting"]').text()).toContain('1 candidatura aguardando análise')
+  })
+
+  it('reports a summary failure with an alert and keeps the rest of the page', async () => {
+    vi.mocked(companyApi.getSummary).mockRejectedValueOnce(new ApiError(500, 'INTERNAL_ERROR', 'x')).mockResolvedValue(summary() as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([job('j1', 'Estágio Backend')]) as never)
+    const { wrapper } = await mountAt('/empresa', 'COMPANY')
+    expect(wrapper.find('[data-testid="indicators"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Estágio Backend')
   })
 
   it('warns when the company profile is missing and offers publishing when there are no jobs', async () => {
