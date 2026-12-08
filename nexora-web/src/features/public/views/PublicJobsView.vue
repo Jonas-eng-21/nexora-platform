@@ -8,6 +8,7 @@ import LoadState from '@/shared/ui/LoadState.vue'
 import Pagination from '@/shared/ui/Pagination.vue'
 import SelectField from '@/shared/ui/SelectField.vue'
 import TextField from '@/shared/ui/TextField.vue'
+import { JOB_SHIFT_OPTIONS, parseMoney } from '@/features/jobs/shiftStipend'
 import { JOB_LEVEL_OPTIONS, WORK_MODEL_OPTIONS } from '@/features/students/labels'
 import type { Page } from '@/features/students/types'
 import { publicJobApi } from '../api/publicJobApi'
@@ -22,11 +23,12 @@ const { options: areaOptions } = usePublicAreas()
 // Filtros e página ficam na URL: o link é compartilhável e o botão voltar funciona.
 const q = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
 const page = computed(() => Math.max(0, Number.parseInt(q('pagina'), 10) || 0))
-const filters = computed<PublicJobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local') }))
-const draft = reactive<PublicJobFilters>({ search: '', area: '', workModel: '', level: '', location: '' })
+const filters = computed<PublicJobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local'), shift: q('turno'), minSalary: q('bolsaMin') }))
+const draft = reactive<PublicJobFilters>({ search: '', area: '', workModel: '', level: '', location: '', shift: '', minSalary: '' })
+const minSalaryError = ref('')
 const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
 // O termo tem campo próprio; "filtros aplicados" conta só os do painel.
-const panelCount = computed(() => [filters.value.area, filters.value.workModel, filters.value.level, filters.value.location].filter(Boolean).length)
+const panelCount = computed(() => [filters.value.area, filters.value.workModel, filters.value.level, filters.value.location, filters.value.shift, filters.value.minSalary].filter(Boolean).length)
 const panelOpen = ref(false)
 
 const list = useLoader<Page<PublicJobSummary>>(() => publicJobApi.search(filters.value, page.value), { immediate: false })
@@ -35,6 +37,7 @@ watch(
   (path) => {
     if (path === null) return
     Object.assign(draft, filters.value)
+    minSalaryError.value = ''
     void list.load()
   },
   { immediate: true },
@@ -50,12 +53,19 @@ function toQuery(next: PublicJobFilters): Record<string, string> {
   if (next.workModel) query.modelo = next.workModel
   if (next.level) query.nivel = next.level
   if (next.location.trim()) query.local = next.location.trim()
+  if (next.shift) query.turno = next.shift
+  const minSalary = parseMoney(next.minSalary)
+  if (minSalary != null && !Number.isNaN(minSalary)) query.bolsaMin = String(minSalary)
   return query
 }
 const go = (query: Record<string, string>) => router.push({ name: 'public-jobs', query })
 // Cada formulário muda só o seu grupo e preserva o outro, lido da URL (o que está aplicado de fato).
 const applySearch = () => go(toQuery({ ...filters.value, search: draft.search }))
-const applyPanel = () => go(toQuery({ ...filters.value, area: draft.area, workModel: draft.workModel, level: draft.level, location: draft.location }))
+const applyPanel = () => {
+  minSalaryError.value = Number.isNaN(parseMoney(draft.minSalary)) ? 'Informe um valor válido, como 1500 ou 1500,50.' : ''
+  if (minSalaryError.value) return
+  return go(toQuery({ ...filters.value, area: draft.area, workModel: draft.workModel, level: draft.level, location: draft.location, shift: draft.shift, minSalary: draft.minSalary }))
+}
 const clearFilters = () => go({})
 const setPage = (p: number) => router.push({ name: 'public-jobs', query: { ...route.query, pagina: String(p) } })
 </script>
@@ -93,6 +103,9 @@ const setPage = (p: number) => router.push({ name: 'public-jobs', query: { ...ro
           <SelectField v-model="draft.workModel" label="Modalidade" name="modelo" :show-optional="false" placeholder="Todas" :options="WORK_MODEL_OPTIONS" />
           <SelectField v-model="draft.level" label="Nível" name="nivel" :show-optional="false" placeholder="Todos" :options="JOB_LEVEL_OPTIONS" />
           <TextField v-model="draft.location" label="Localização" name="local" autocomplete="off" :show-optional="false" />
+          <SelectField v-model="draft.shift" label="Turno" name="turno" :show-optional="false" placeholder="Todos" :options="JOB_SHIFT_OPTIONS" />
+          <TextField v-model="draft.minSalary" label="Bolsa a partir de (R$)" name="bolsaMin" inputmode="decimal" autocomplete="off" :show-optional="false" :error="minSalaryError" />
+          <p class="text-sm text-muted">Vagas sem esse dado não aparecem quando o filtro está ativo.</p>
           <div class="grid gap-2">
             <BaseButton type="submit" block>Aplicar filtros</BaseButton>
             <BaseButton variant="secondary" block :disabled="!hasFilters" @click="clearFilters">Limpar filtros</BaseButton>

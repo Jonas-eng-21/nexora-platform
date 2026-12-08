@@ -1,4 +1,4 @@
-import type { JobLevel } from '@/features/jobs/types'
+import type { JobLevel, JobShift } from '@/features/jobs/types'
 import type { AreaOption, ProfessionalArea, WorkModel } from '@/features/students/types'
 
 /** GET /public/jobs: item da listagem pública. */
@@ -13,6 +13,9 @@ export interface PublicJobSummary {
   level: JobLevel
   requiredSkills: string[]
   createdAt: string
+  shift: JobShift | null
+  salaryMin: number | null
+  salaryMax: number | null
 }
 
 export interface PublicCompany {
@@ -35,6 +38,9 @@ export interface PublicJobDetail {
   desiredSkills: string[]
   createdAt: string
   company: PublicCompany
+  shift: JobShift | null
+  salaryMin: number | null
+  salaryMax: number | null
 }
 
 export interface PublicJobFilters {
@@ -43,6 +49,9 @@ export interface PublicJobFilters {
   workModel: string
   level: string
   location: string
+  shift: string
+  /** Bolsa mínima em reais, como texto normalizado; vazio = sem filtro. */
+  minSalary: string
 }
 
 export type PublicAreaOption = AreaOption

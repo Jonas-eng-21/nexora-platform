@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 import { formatDate } from '@/shared/format'
 import { JOB_LEVEL_LABEL, WORK_MODEL_LABEL } from '@/features/students/labels'
+import JobShiftStipend from '@/features/jobs/components/JobShiftStipend.vue'
 import { usePublicAreas } from '../composables/usePublicAreas'
 import type { PublicJobSummary } from '../types'
 
@@ -18,6 +19,7 @@ const { label: areaLabel } = usePublicAreas()
     <p class="text-sm text-muted">
       <span v-if="job.location">{{ job.location }} · </span>{{ WORK_MODEL_LABEL[job.workModel] }} · {{ JOB_LEVEL_LABEL[job.level] }} · {{ areaLabel(job.area) }}
     </p>
+    <JobShiftStipend :shift="job.shift" :salary-min="job.salaryMin" :salary-max="job.salaryMax" />
     <p class="line-clamp-2 text-sm">{{ job.excerpt }}</p>
     <ul v-if="job.requiredSkills.length" class="flex flex-wrap gap-1.5" aria-label="Competências obrigatórias">
       <li v-for="skill in job.requiredSkills.slice(0, 4)" :key="skill" class="rounded-md border border-line px-2 py-0.5 text-xs text-muted">{{ skill }}</li>

@@ -61,7 +61,7 @@ describe('public catalog (/vagas)', () => {
 
   it('reads filters and page from the URL and sends them to the public API', async () => {
     await mountVisitor('/vagas?busca=vue&area=FRONTEND&modelo=REMOTE&nivel=JUNIOR&local=Garanhuns&pagina=1')
-    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'vue', area: 'FRONTEND', workModel: 'REMOTE', level: 'JUNIOR', location: 'Garanhuns' }, 1)
+    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'vue', area: 'FRONTEND', workModel: 'REMOTE', level: 'JUNIOR', location: 'Garanhuns', shift: '', minSalary: '' }, 1)
   })
 
   it('applies the search term to the URL and reloads, keeping the other filters', async () => {
@@ -73,6 +73,36 @@ describe('public catalog (/vagas)', () => {
     expect(publicJobApi.search).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'java', area: 'BACKEND' }), 0)
   })
 
+  it('applies shift and minimum stipend from the panel, keeps them in the URL and warns about jobs without the data', async () => {
+    const { wrapper, router } = await mountVisitor('/vagas?busca=java')
+    expect(wrapper.get('form[aria-label="Filtros de vagas"]').text()).toContain('Vagas sem esse dado não aparecem quando o filtro está ativo.')
+    await wrapper.get('select[name="turno"]').setValue('MORNING')
+    await wrapper.get('input[name="bolsaMin"]').setValue('1200')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ busca: 'java', turno: 'MORNING', bolsaMin: '1200' })
+    expect(publicJobApi.search).toHaveBeenLastCalledWith(expect.objectContaining({ shift: 'MORNING', minSalary: '1200' }), 0)
+  })
+
+  it('refuses an invalid minimum stipend in the public panel', async () => {
+    const { wrapper, router } = await mountVisitor('/vagas')
+    await wrapper.get('input[name="bolsaMin"]').setValue('x1')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('Informe um valor válido, como 1500 ou 1500,50.')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('shows shift and stipend on the public cards, with "Não informado" and "A combinar" when absent', async () => {
+    vi.mocked(publicJobApi.search).mockResolvedValue(page([job('j1', 'Com dados', { shift: 'EVENING', salaryMin: 1000, salaryMax: 2000 }), job('j2', 'Sem dados')]) as never)
+    const { wrapper } = await mountVisitor('/vagas')
+    const cards = wrapper.findAll('article')
+    expect(cards[0]!.text()).toContain('Turno: Noite')
+    expect(cards[0]!.text()).toContain('R$ 1.000,00 a R$ 2.000,00')
+    expect(cards[1]!.text()).toContain('Turno: Não informado')
+    expect(cards[1]!.text()).toContain('Bolsa: A combinar')
+  })
+
   it('applies the panel filters and keeps the search term', async () => {
     const { wrapper, router } = await mountVisitor('/vagas?busca=java')
     await wrapper.get('select[name="area"]').setValue('BACKEND')
@@ -82,7 +112,7 @@ describe('public catalog (/vagas)', () => {
     await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
     await settle()
     expect(router.currentRoute.value.query).toEqual({ busca: 'java', area: 'BACKEND', modelo: 'REMOTE', nivel: 'INTERNSHIP', local: 'Recife' })
-    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: 'INTERNSHIP', location: 'Recife' }, 0)
+    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: 'INTERNSHIP', location: 'Recife', shift: '', minSalary: '' }, 0)
   })
 
   it('clears search and filters', async () => {
@@ -148,6 +178,17 @@ describe('public job detail (/vagas/:id)', () => {
     expect(publicJobApi.get).toHaveBeenCalledTimes(1)
     expect(publicJobApi.get).toHaveBeenCalledWith(ID)
     expect(document.title).toContain('Desenvolvedor front-end júnior')
+  })
+
+  it('shows the shift and the stipend of the job, or says they are not informed', async () => {
+    vi.mocked(publicJobApi.get).mockResolvedValue(detail({ shift: 'FULL_TIME', salaryMin: 1500, salaryMax: null }) as never)
+    const { wrapper } = await mountVisitor(`/vagas/${ID}`)
+    expect(wrapper.text()).toContain('Turno: Integral')
+    expect(wrapper.text()).toContain('a partir de R$ 1.500,00')
+    vi.mocked(publicJobApi.get).mockResolvedValue(detail() as never)
+    const other = await mountVisitor(`/vagas/${ID}`)
+    expect(other.wrapper.text()).toContain('Turno: Não informado')
+    expect(other.wrapper.text()).toContain('Bolsa: A combinar')
   })
 
   it('sends a visitor who wants to apply to login, keeping the job', async () => {

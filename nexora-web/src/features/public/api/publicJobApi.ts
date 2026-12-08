@@ -1,6 +1,13 @@
 import { publicHttp } from '@/shared/api/publicHttp'
 import type { AreaOption, Page } from '@/features/students/types'
+import { parseMoney } from '@/features/jobs/shiftStipend'
 import type { PublicJobDetail, PublicJobFilters, PublicJobSummary } from '../types'
+
+/** Texto da URL → número para a API; vazio ou inválido não filtra. */
+const moneyParam = (text: string | undefined) => {
+  const value = parseMoney(text ?? '')
+  return value == null || Number.isNaN(value) ? undefined : value
+}
 
 export const publicJobApi = {
   search: (filters: Partial<PublicJobFilters>, page: number, size = 10) =>
@@ -12,6 +19,8 @@ export const publicJobApi = {
           workModel: filters.workModel || undefined,
           level: filters.level || undefined,
           location: filters.location || undefined,
+          shift: filters.shift || undefined,
+          minSalary: moneyParam(filters.minSalary),
           page,
           size,
         },
