@@ -94,4 +94,13 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 			group by a.status
 			""")
 	List<ApplicationStatusCount> countByStatusForCompanyUser(@Param("userId") UUID userId);
+
+	/** Candidaturas do estudante dono da conta, agrupadas por andamento (um GROUP BY, sem carregar entidades). */
+	@Query("""
+			select new br.com.nexora.applications.dto.ApplicationStatusCount(a.status, count(a))
+			from Application a
+			where a.student.userId = :userId
+			group by a.status
+			""")
+	List<ApplicationStatusCount> countByStatusForStudentUser(@Param("userId") UUID userId);
 }
