@@ -45,8 +45,23 @@ describe('request mapping', () => {
   it('loads an existing job into the form', () => {
     const job = {
       id: 'j1', companyId: 'c', companyName: 'ACME', title: 'T', description: 'D', area: 'DATA', location: 'Recife', workModel: 'REMOTE', level: 'JUNIOR',
-      status: 'CLOSED', requiredSkills: [skill('a', 'SQL')], desiredSkills: [], createdAt: '', updatedAt: '',
+      status: 'CLOSED', requiredSkills: [skill('a', 'SQL')], desiredSkills: [], createdAt: '', updatedAt: '', shift: 'EVENING', salaryMin: 1000.5, salaryMax: null,
     } as Job
-    expect(jobToForm(job)).toMatchObject({ title: 'T', area: 'DATA', workModel: 'REMOTE', level: 'JUNIOR', location: 'Recife', required: [skill('a', 'SQL')], desired: [] })
+    expect(jobToForm(job)).toMatchObject({ title: 'T', area: 'DATA', workModel: 'REMOTE', level: 'JUNIOR', location: 'Recife', shift: 'EVENING', salaryMin: '1000,5', salaryMax: '', required: [skill('a', 'SQL')], desired: [] })
+  })
+
+  it('sends shift and stipend only when valid and filled', () => {
+    const request = formToJobRequest({ ...valid(), shift: 'MORNING', salaryMin: '1000,50', salaryMax: '' })
+    expect(request).toMatchObject({ shift: 'MORNING', salaryMin: 1000.5 })
+    expect('salaryMax' in request).toBe(false)
+    const blank = formToJobRequest(valid())
+    expect('shift' in blank || 'salaryMin' in blank || 'salaryMax' in blank).toBe(false)
+  })
+
+  it('validates the stipend values and the range', () => {
+    expect(validateJobForm({ ...valid(), salaryMin: 'abc' }).salaryMin).toContain('valor válido')
+    expect(validateJobForm({ ...valid(), salaryMax: '10,123' }).salaryMax).toContain('valor válido')
+    expect(validateJobForm({ ...valid(), salaryMin: '2000', salaryMax: '1000' }).salaryMax).toContain('não pode ser maior')
+    expect(validateJobForm({ ...valid(), salaryMin: '1000', salaryMax: '1000' })).toEqual({})
   })
 })

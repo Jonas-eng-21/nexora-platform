@@ -13,6 +13,7 @@ import TextField from '@/shared/ui/TextField.vue'
 import SkillPicker from '@/features/students/components/SkillPicker.vue'
 import { useAreas } from '@/features/students/composables/useAreas'
 import { JOB_LEVEL_OPTIONS, WORK_MODEL_OPTIONS } from '@/features/students/labels'
+import { JOB_SHIFT_OPTIONS } from '../shiftStipend'
 import { forCompany } from '@/features/companies/errors'
 import { jobManagementApi } from '../api/jobManagementApi'
 import { MAX_JOB_SKILLS, emptyJobForm, formToJobRequest, jobToForm, validateJobForm, type FieldErrors } from '../jobForm'
@@ -78,6 +79,9 @@ async function save() {
               <SelectField v-model="form.level" label="Nível" name="level" placeholder="Selecione…" :options="JOB_LEVEL_OPTIONS" required :error="fieldErrors.level" />
               <SelectField v-model="form.workModel" label="Modelo de trabalho" name="workModel" placeholder="Selecione…" :options="WORK_MODEL_OPTIONS" required :error="fieldErrors.workModel" />
               <TextField v-model="form.location" label="Localização" name="location" hint="Cidade e estado, como Garanhuns - PE." :maxlength="150" :error="fieldErrors.location" />
+              <SelectField v-model="form.shift" label="Turno" name="shift" placeholder="Não informado" :options="JOB_SHIFT_OPTIONS" />
+              <TextField v-model="form.salaryMin" label="Bolsa ou salário mínimo (R$)" name="salaryMin" inputmode="decimal" hint="Opcional. Sem valor, a vaga aparece como “A combinar”." :error="fieldErrors.salaryMin" />
+              <TextField v-model="form.salaryMax" label="Bolsa ou salário máximo (R$)" name="salaryMax" inputmode="decimal" hint="Opcional. Informe só um valor se não houver faixa." :error="fieldErrors.salaryMax" />
             </div>
           </div>
         </SectionCard>

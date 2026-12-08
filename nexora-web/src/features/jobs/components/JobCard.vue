@@ -5,6 +5,7 @@ import type { MatchResult } from '@/features/matching/types'
 import { useAreas } from '@/features/students/composables/useAreas'
 import { JOB_LEVEL_LABEL, WORK_MODEL_LABEL } from '@/features/students/labels'
 import type { Job } from '../types'
+import JobShiftStipend from './JobShiftStipend.vue'
 
 withDefaults(defineProps<{ job: Job; match?: MatchResult; showMatch?: boolean; headingTag?: 'h2' | 'h3' }>(), { headingTag: 'h2', match: undefined, showMatch: false })
 const { label: areaLabel } = useAreas()
@@ -19,6 +20,7 @@ const { label: areaLabel } = useAreas()
         </component>
         <p class="text-muted">{{ job.companyName }}</p>
         <p class="text-sm text-muted">{{ areaLabel(job.area) }} · {{ job.location }} · {{ WORK_MODEL_LABEL[job.workModel] }} · {{ JOB_LEVEL_LABEL[job.level] }}</p>
+        <JobShiftStipend :shift="job.shift" :salary-min="job.salaryMin" :salary-max="job.salaryMax" />
       </div>
       <div v-if="showMatch" class="shrink-0 sm:w-52"><MatchScore :match="match" /></div>
     </div>

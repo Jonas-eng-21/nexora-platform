@@ -137,6 +137,16 @@ describe('company jobs list', () => {
     expect(cards[0]!.find('a[href="/empresa/vagas/j1/editar"]').exists()).toBe(true)
   })
 
+  it('shows shift and stipend on each job, with "Não informado" and "A combinar" when absent', async () => {
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([{ ...job('j1', 'Com dados'), shift: 'MORNING', salaryMin: 1000, salaryMax: 1500 }, job('j2', 'Sem dados')]) as never)
+    const { wrapper } = await mountAt('/empresa/vagas', 'COMPANY')
+    const cards = wrapper.findAll('article')
+    expect(cards[0]!.text()).toContain('Turno: Manhã')
+    expect(cards[0]!.text()).toContain('R$ 1.000,00 a R$ 1.500,00')
+    expect(cards[1]!.text()).toContain('Turno: Não informado')
+    expect(cards[1]!.text()).toContain('Bolsa: A combinar')
+  })
+
   it('the status filter really filters through the API and the URL', async () => {
     const { wrapper, router } = await mountAt('/empresa/vagas', 'COMPANY')
     expect(jobManagementApi.listMine).toHaveBeenLastCalledWith('', 0)
@@ -259,6 +269,54 @@ describe('job form', () => {
     })
     expect(router.currentRoute.value.name).toBe('company-jobs')
     expect(router.currentRoute.value.query.aviso).toBe('criada')
+  })
+
+  it('sends shift and stipend only when filled, as numbers, and clears them when left blank', async () => {
+    vi.mocked(jobManagementApi.create).mockResolvedValue(job('j9', 'Estágio em Backend') as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/empresa/vagas/nova', 'COMPANY')
+    await fillBasics(wrapper)
+    await box(wrapper, 0, 'Java').setValue(true)
+    await wrapper.get('select[name="shift"]').setValue('MORNING')
+    await wrapper.get('input[name="salaryMin"]').setValue('1000,50')
+    await wrapper.get('input[name="salaryMax"]').setValue('1500')
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(jobManagementApi.create).toHaveBeenCalledWith(expect.objectContaining({ shift: 'MORNING', salaryMin: 1000.5, salaryMax: 1500 }))
+  })
+
+  it('validates the stipend before sending: invalid text and an inverted range', async () => {
+    const { wrapper } = await mountAt('/empresa/vagas/nova', 'COMPANY')
+    await fillBasics(wrapper)
+    await box(wrapper, 0, 'Java').setValue(true)
+    await wrapper.get('input[name="salaryMin"]').setValue('abc')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Informe um valor válido, como 1500 ou 1500,50.')
+    await wrapper.get('input[name="salaryMin"]').setValue('2000')
+    await wrapper.get('input[name="salaryMax"]').setValue('1000')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('A bolsa mínima não pode ser maior que a máxima.')
+    expect(jobManagementApi.create).not.toHaveBeenCalled()
+  })
+
+  it('prefills shift and stipend when editing and omits them from the PUT once cleared', async () => {
+    vi.mocked(jobManagementApi.get).mockResolvedValue({ ...job('j1', 'Estágio Backend'), shift: 'EVENING', salaryMin: 900, salaryMax: null } as never)
+    vi.mocked(jobManagementApi.update).mockResolvedValue(job('j1', 'Estágio Backend') as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/empresa/vagas/j1/editar', 'COMPANY')
+    expect((wrapper.get('select[name="shift"]').element as HTMLSelectElement).value).toBe('EVENING')
+    expect((wrapper.get('input[name="salaryMin"]').element as HTMLInputElement).value).toBe('900')
+    expect((wrapper.get('input[name="salaryMax"]').element as HTMLInputElement).value).toBe('')
+    await wrapper.get('select[name="shift"]').setValue('')
+    await wrapper.get('input[name="salaryMin"]').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    const sent = vi.mocked(jobManagementApi.update).mock.calls[0]![1] as unknown as Record<string, unknown>
+    expect(sent).not.toHaveProperty('shift')
+    expect(sent).not.toHaveProperty('salaryMin')
+    expect(sent).not.toHaveProperty('salaryMax')
   })
 
   it('does not let one skill be both required and desired: it is disabled in the other list', async () => {

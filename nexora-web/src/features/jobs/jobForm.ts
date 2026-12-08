@@ -1,4 +1,5 @@
 import type { Skill } from '@/features/students/types'
+import { parseMoney } from './shiftStipend'
 import type { Job } from './types'
 
 export type FieldErrors = Record<string, string>
@@ -11,6 +12,10 @@ export interface JobFormState {
   location: string
   workModel: string
   level: string
+  /** Opcionais: vazio = não informado. A bolsa é texto digitado, convertido em número ao enviar. */
+  shift: string
+  salaryMin: string
+  salaryMax: string
   required: Skill[]
   desired: Skill[]
 }
@@ -23,18 +28,24 @@ export interface JobRequest {
   location?: string
   workModel: string
   level: string
+  shift?: string
+  salaryMin?: number
+  salaryMax?: number
   requiredSkillIds: string[]
   desiredSkillIds: string[]
 }
 
 export const emptyJobForm = (): JobFormState => ({
-  title: '', description: '', area: '', location: '', workModel: '', level: '', required: [], desired: [],
+  title: '', description: '', area: '', location: '', workModel: '', level: '', shift: '', salaryMin: '', salaryMax: '', required: [], desired: [],
 })
 
 export const jobToForm = (job: Job): JobFormState => ({
   title: job.title, description: job.description, area: job.area, location: job.location ?? '',
-  workModel: job.workModel, level: job.level, required: [...job.requiredSkills], desired: [...job.desiredSkills],
+  workModel: job.workModel, level: job.level, shift: job.shift ?? '', salaryMin: moneyText(job.salaryMin), salaryMax: moneyText(job.salaryMax),
+  required: [...job.requiredSkills], desired: [...job.desiredSkills],
 })
+
+const moneyText = (value: number | null | undefined) => (value == null ? '' : String(value).replace('.', ','))
 
 export function formToJobRequest(form: JobFormState): JobRequest {
   const request: JobRequest = {
@@ -42,6 +53,11 @@ export function formToJobRequest(form: JobFormState): JobRequest {
     requiredSkillIds: form.required.map((s) => s.id), desiredSkillIds: form.desired.map((s) => s.id),
   }
   if (form.location.trim()) request.location = form.location.trim()
+  if (form.shift) request.shift = form.shift
+  const min = parseMoney(form.salaryMin)
+  const max = parseMoney(form.salaryMax)
+  if (min != null && !Number.isNaN(min)) request.salaryMin = min
+  if (max != null && !Number.isNaN(max)) request.salaryMax = max
   return request
 }
 
@@ -56,6 +72,11 @@ export function validateJobForm(form: JobFormState): FieldErrors {
   if (!form.area) errors.area = 'Escolha a área.'
   if (!form.workModel) errors.workModel = 'Escolha o modelo de trabalho.'
   if (!form.level) errors.level = 'Escolha o nível.'
+  const min = parseMoney(form.salaryMin)
+  const max = parseMoney(form.salaryMax)
+  if (Number.isNaN(min)) errors.salaryMin = 'Informe um valor válido, como 1500 ou 1500,50.'
+  if (Number.isNaN(max)) errors.salaryMax = 'Informe um valor válido, como 1500 ou 1500,50.'
+  if (min != null && max != null && !Number.isNaN(min) && !Number.isNaN(max) && min > max) errors.salaryMax = 'A bolsa mínima não pode ser maior que a máxima.'
 
   if (form.required.length === 0) errors.required = 'Escolha ao menos uma competência obrigatória.'
   else if (form.required.length > MAX_JOB_SKILLS) errors.required = `Escolha até ${MAX_JOB_SKILLS} competências obrigatórias.`

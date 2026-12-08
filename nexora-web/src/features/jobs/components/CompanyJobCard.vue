@@ -8,6 +8,7 @@ import ConfirmPanel from '@/shared/ui/ConfirmPanel.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
 import { useAreas } from '@/features/students/composables/useAreas'
 import { JOB_LEVEL_LABEL, WORK_MODEL_LABEL } from '@/features/students/labels'
+import JobShiftStipend from './JobShiftStipend.vue'
 import { jobManagementApi } from '../api/jobManagementApi'
 import type { Job } from '../types'
 
@@ -56,6 +57,7 @@ async function remove() {
       <div class="min-w-0">
         <h2 class="text-lg font-semibold">{{ current.title }}</h2>
         <p class="text-sm text-muted">{{ areaLabel(current.area) }} · {{ current.location || 'Localização não informada' }} · {{ WORK_MODEL_LABEL[current.workModel] }} · {{ JOB_LEVEL_LABEL[current.level] }}</p>
+        <JobShiftStipend :shift="current.shift" :salary-min="current.salaryMin" :salary-max="current.salaryMax" />
         <p class="text-sm text-muted">Publicada em {{ formatDate(current.createdAt) }}</p>
       </div>
       <StatusBadge :tone="current.status === 'OPEN' ? 'success' : 'neutral'">{{ current.status === 'OPEN' ? 'Aberta' : 'Encerrada' }}</StatusBadge>

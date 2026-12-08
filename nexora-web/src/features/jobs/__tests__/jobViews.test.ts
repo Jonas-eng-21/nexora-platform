@@ -71,26 +71,26 @@ describe('JobsView', () => {
     const { wrapper, router } = await mountAt('/estudante/vagas')
     await wrapper.findAll('button').find((b) => b.text() === 'Todas as vagas')!.trigger('click')
     await settle()
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '', shift: '', minSalary: '' }, 0)
 
     await wrapper.get('input[name="busca"]').setValue('java')
     await wrapper.get('select[name="area"]').setValue('BACKEND')
     await wrapper.get('select[name="modelo"]').setValue('REMOTE')
     await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
     await settle()
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: '', location: '', skillId: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: '', location: '', skillId: '', shift: '', minSalary: '' }, 0)
     expect(router.currentRoute.value.query).toMatchObject({ visao: 'todas', busca: 'java', area: 'BACKEND', modelo: 'REMOTE' })
 
     await wrapper.findAll('button').find((b) => b.text() === 'Limpar filtros')!.trigger('click')
     await settle()
     expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '', shift: '', minSalary: '' }, 0)
   })
 
   it('restores filters from the URL on load (shareable link)', async () => {
     vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
     const { wrapper } = await mountAt('/estudante/vagas?visao=todas&busca=vue&nivel=INTERNSHIP')
-    expect(jobApi.search).toHaveBeenCalledWith({ search: 'vue', area: '', workModel: '', level: 'INTERNSHIP', location: '', skillId: '' }, 0)
+    expect(jobApi.search).toHaveBeenCalledWith({ search: 'vue', area: '', workModel: '', level: 'INTERNSHIP', location: '', skillId: '', shift: '', minSalary: '' }, 0)
     expect((wrapper.get('input[name="busca"]').element as HTMLInputElement).value).toBe('vue')
     expect(wrapper.text()).toContain('Nenhuma vaga encontrada')
   })
@@ -108,21 +108,68 @@ describe('JobsView', () => {
     await wrapper.get('select[name="competencia"]').setValue('s2')
     await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
     await settle()
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2', shift: '', minSalary: '' }, 0)
     expect(router.currentRoute.value.query).toEqual({ visao: 'todas', competencia: 's2' })
 
     await wrapper.findAll('button').find((b) => b.text() === 'Limpar filtros')!.trigger('click')
     await settle()
     expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
-    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '' }, 0)
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: '', shift: '', minSalary: '' }, 0)
     expect((wrapper.get('select[name="competencia"]').element as HTMLSelectElement).value).toBe('')
   })
 
   it('restores the skill filter from a shared link', async () => {
     vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
     const { wrapper } = await mountAt('/estudante/vagas?visao=todas&competencia=s2')
-    expect(jobApi.search).toHaveBeenCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2' }, 0)
+    expect(jobApi.search).toHaveBeenCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2', shift: '', minSalary: '' }, 0)
     expect((wrapper.get('select[name="competencia"]').element as HTMLSelectElement).value).toBe('s2')
+  })
+
+  it('filters by shift and minimum stipend, keeps the skill filter in the URL and warns that jobs without the data are left out', async () => {
+    vi.mocked(jobApi.recommended).mockResolvedValue(page([]) as never)
+    vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
+    const { wrapper, router } = await mountAt('/estudante/vagas?visao=todas&competencia=s2')
+    expect(wrapper.get('form[aria-label="Filtros de vagas"]').text()).toContain('Vagas sem esse dado não aparecem quando o filtro está ativo.')
+    expect(wrapper.findAll('select[name="turno"] option').map((o) => o.text())).toEqual(['Todos', 'Manhã', 'Tarde', 'Noite', 'Integral', 'Flexível'])
+    await wrapper.get('select[name="turno"]').setValue('EVENING')
+    await wrapper.get('input[name="bolsaMin"]').setValue('1500,5')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ visao: 'todas', competencia: 's2', turno: 'EVENING', bolsaMin: '1500.5' })
+    expect(jobApi.search).toHaveBeenLastCalledWith({ search: '', area: '', workModel: '', level: '', location: '', skillId: 's2', shift: 'EVENING', minSalary: '1500.5' }, 0)
+    await wrapper.findAll('button').find((b) => b.text() === 'Limpar filtros')!.trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
+  })
+
+  it('refuses an invalid minimum stipend without changing the URL or calling the API again', async () => {
+    vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
+    const { wrapper, router } = await mountAt('/estudante/vagas?visao=todas')
+    const calls = vi.mocked(jobApi.search).mock.calls.length
+    await wrapper.get('input[name="bolsaMin"]').setValue('muito')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('Informe um valor válido, como 1500 ou 1500,50.')
+    expect(router.currentRoute.value.query).toEqual({ visao: 'todas' })
+    expect(vi.mocked(jobApi.search).mock.calls.length).toBe(calls)
+  })
+
+  it('restores shift and minimum stipend from a shared link', async () => {
+    vi.mocked(jobApi.search).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/estudante/vagas?visao=todas&turno=MORNING&bolsaMin=1000')
+    expect(jobApi.search).toHaveBeenCalledWith(expect.objectContaining({ shift: 'MORNING', minSalary: '1000' }), 0)
+    expect((wrapper.get('select[name="turno"]').element as HTMLSelectElement).value).toBe('MORNING')
+    expect((wrapper.get('input[name="bolsaMin"]').element as HTMLInputElement).value).toBe('1000')
+  })
+
+  it('shows shift and stipend on the cards, with "Não informado" and "A combinar" when absent', async () => {
+    vi.mocked(jobApi.search).mockResolvedValue(page([{ ...job('j1', 'Com dados'), shift: 'AFTERNOON', salaryMin: 800, salaryMax: null }, job('j2', 'Sem dados')]) as never)
+    const { wrapper } = await mountAt('/estudante/vagas?visao=todas')
+    const cards = wrapper.findAll('article')
+    expect(cards[0]!.text()).toContain('Turno: Tarde')
+    expect(cards[0]!.text()).toContain('a partir de R$ 800,00')
+    expect(cards[1]!.text()).toContain('Turno: Não informado')
+    expect(cards[1]!.text()).toContain('Bolsa: A combinar')
   })
 
   it('shows an API failure with a retry action', async () => {

@@ -12,6 +12,7 @@ import MatchBreakdown from '@/features/matching/components/MatchBreakdown.vue'
 import MatchScore from '@/features/matching/components/MatchScore.vue'
 import { useAreas } from '@/features/students/composables/useAreas'
 import { JOB_LEVEL_LABEL, WORK_MODEL_LABEL } from '@/features/students/labels'
+import JobShiftStipend from '../components/JobShiftStipend.vue'
 import { useEligibility } from '@/features/universities/useEligibility'
 import { jobApi } from '../api/jobApi'
 
@@ -49,6 +50,7 @@ async function applied() {
             {{ WORK_MODEL_LABEL[job.data.value.workModel] }} · {{ job.data.value.location }} · {{ JOB_LEVEL_LABEL[job.data.value.level] }} ·
             {{ areaLabel(job.data.value.area) }} · publicada em {{ formatDate(job.data.value.createdAt) }}
           </p>
+          <JobShiftStipend :shift="job.data.value.shift" :salary-min="job.data.value.salaryMin" :salary-max="job.data.value.salaryMax" />
         </header>
 
         <SectionCard title="Sobre a vaga">

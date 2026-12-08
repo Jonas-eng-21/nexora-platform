@@ -2,6 +2,7 @@ import type { ProfessionalArea, Skill, WorkModel } from '@/features/students/typ
 import type { MatchResult } from '@/features/matching/types'
 
 export type JobLevel = 'INTERNSHIP' | 'TRAINEE' | 'JUNIOR' | 'MID' | 'SENIOR'
+export type JobShift = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'FULL_TIME' | 'FLEXIBLE'
 
 export interface Job {
   id: string
@@ -18,6 +19,10 @@ export interface Job {
   desiredSkills: Skill[]
   createdAt: string
   updatedAt: string
+  /** Informativos (V22); nulos = não informado / a combinar. Não entram no matching. */
+  shift: JobShift | null
+  salaryMin: number | null
+  salaryMax: number | null
 }
 
 export interface RecommendedJob {
@@ -39,4 +44,7 @@ export interface JobFilters {
   location: string
   /** Id de uma competência do catálogo; vazio = sem filtro. */
   skillId: string
+  shift: string
+  /** Bolsa mínima em reais, como texto normalizado (ex.: "1500.5"); vazio = sem filtro. */
+  minSalary: string
 }
