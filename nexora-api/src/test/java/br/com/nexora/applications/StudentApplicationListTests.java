@@ -2,7 +2,9 @@ package br.com.nexora.applications;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -103,7 +105,33 @@ class StudentApplicationListTests {
 				.andExpect(jsonPath("$.content[0].resumeType").value("PLATFORM"))
 				.andExpect(jsonPath("$.content[0].appliedAt").value("2026-11-01T12:00:00Z"))
 				.andExpect(jsonPath("$.content[0].updatedAt").isNotEmpty())
-				.andExpect(jsonPath("$.content[0].length()").value(8));
+				.andExpect(jsonPath("$.content[0].suspensionReason").value(nullValue()))
+				.andExpect(jsonPath("$.content[0].suspendedAt").value(nullValue()))
+				.andExpect(jsonPath("$.content[0].length()").value(10));
+	}
+
+	@Test
+	void suspendedApplicationsExposeTheReasonAndWhenTheyWereSuspendedAndOthersExposeNull() throws Exception {
+		UUID revoked = insert(student, publishJob(company, "Vaga A"), "SUSPENDED", "PLATFORM", base);
+		UUID universitySuspended = insert(student, publishJob(company, "Vaga B"), "SUSPENDED", "PDF", base.plus(1, ChronoUnit.DAYS));
+		jdbcTemplate.update("UPDATE applications SET suspension_reason = 'UNIVERSITY_SUSPENDED' WHERE id = ?", universitySuspended);
+		insert(student, publishJob(company, "Vaga C"), "APPROVED", "PLATFORM", base.plus(2, ChronoUnit.DAYS));
+		entityManager.flush();
+		entityManager.clear();
+
+		String body = as(student, get(LIST)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertEquals("APPROVED", this.<String>read(body, "$.content[0].status"));
+		assertNull(this.<Object>read(body, "$.content[0].suspensionReason"));
+		assertNull(this.<Object>read(body, "$.content[0].suspendedAt"));
+		assertEquals("UNIVERSITY_SUSPENDED", this.<String>read(body, "$.content[1].suspensionReason"));
+		assertEquals("2026-11-02T12:00:00Z", this.<String>read(body, "$.content[1].suspendedAt"));
+		assertEquals("ACADEMIC_AFFILIATION_REVOKED", this.<String>read(body, "$.content[2].suspensionReason"));
+		assertEquals("2026-11-01T12:00:00Z", this.<String>read(body, "$.content[2].suspendedAt"));
+		assertEquals(revoked.toString(), this.<String>read(body, "$.content[2].id"));
+	}
+
+	private <T> T read(String json, String path) {
+		return JsonPath.read(json, path);
 	}
 
 	@Test

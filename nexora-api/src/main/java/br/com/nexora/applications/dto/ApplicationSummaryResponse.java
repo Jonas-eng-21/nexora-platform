@@ -6,6 +6,7 @@ import java.util.UUID;
 import br.com.nexora.applications.entity.Application;
 import br.com.nexora.applications.entity.ApplicationStatus;
 import br.com.nexora.applications.entity.ResumeType;
+import br.com.nexora.applications.entity.SuspensionReason;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -14,12 +15,15 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 public record ApplicationSummaryResponse(UUID id, UUID jobId, String jobTitle, String companyName,
 		ApplicationStatus status, ResumeType resumeType,
-		@Schema(description = "Quando a candidatura foi enviada") Instant appliedAt, Instant updatedAt) {
+		@Schema(description = "Quando a candidatura foi enviada") Instant appliedAt, Instant updatedAt,
+		@Schema(description = "Causa da suspensão automática; nulo se a candidatura não está suspensa")
+		SuspensionReason suspensionReason,
+		@Schema(description = "Quando a candidatura foi suspensa; nulo se não está suspensa") Instant suspendedAt) {
 
 	public static ApplicationSummaryResponse from(Application application) {
 		return new ApplicationSummaryResponse(application.getId(), application.getJob().getId(),
 				application.getJob().getTitle(), application.getJob().getCompany().getName(),
 				application.getStatus(), application.getResumeType(), application.getCreatedAt(),
-				application.getUpdatedAt());
+				application.getUpdatedAt(), application.getSuspensionReason(), application.getSuspendedAt());
 	}
 }
