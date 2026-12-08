@@ -7,6 +7,8 @@ Subcomandos (todos contra o backend de DESENVOLVIMENTO local; hosts que não sej
   collect     para cada estudante consulta GET /api/v1/matching/jobs duas vezes (1ª = "frio", 2ª = "quente"), mede a latência,
               registra structuredScore, semanticScore, score (híbrido) e scoreType, calcula a baseline léxica local e, se os
               rótulos dos dois avaliadores estiverem completos, as métricas. Grava o resultado em --out.
+  evaluate    OFFLINE: relê um resultado já coletado (--results) e o dataset, junta os rótulos dos dois avaliadores e calcula as
+              métricas, sem HTTP, backend nem Gemini. Se faltarem rótulos, lista os pares pendentes.
   deactivate  suspende as contas fictícias (admin) e apaga as vagas (empresa). Não remove linhas do banco: isso é SQL manual.
 
 O Gemini fica DESLIGADO por padrão: o script recusa-se a começar se o .env ou o container do backend tiverem
@@ -142,6 +144,22 @@ def compute_report(rows, final_labels):
     return {"series": series, "scoreTypes": types,
             "latency": {"cold": metrics.latency_summary([r["coldMs"] for r in rows]),
                         "warm": metrics.latency_summary([r["warmMs"] for r in rows])}}
+
+
+def evaluate(results, dataset):
+    """Junta os rótulos do dataset ao resultado coletado e calcula as métricas (sem rede).
+
+    `status` é "complete" (métricas calculadas) ou "incomplete" (`report` é None). Pendências: `missingPairs` (sem rótulo de
+    algum avaliador), `undecided` (desacordo sem decisão em `adjudicated`) e `disagreements` (todos os desacordos, mesmo
+    os já decididos, que continuam registrados).
+    """
+    labels = dataset["labels"]
+    resolved = metrics.resolve_labels(labels["rater_a"], labels["rater_b"], labels.get("adjudicated"))
+    undecided = [(s, j) for s, j, _, _ in resolved["disagreements"] if j not in resolved["final"].get(s, {})]
+    report = compute_report(results["rows"], resolved["final"])
+    return {"status": "complete" if report else "incomplete", "report": report, "missingPairs": resolved["missing"],
+            "undecided": undecided, "disagreements": resolved["disagreements"], "rawAgreement": resolved["raw_agreement"],
+            "table": format_table(results["rows"], resolved["final"])}
 
 
 def format_table(rows, final_labels):
@@ -292,6 +310,27 @@ def cmd_collect(args, dataset):
     print(f"\nresultado gravado em {args.out}")
 
 
+def cmd_evaluate(args, dataset):
+    with open(args.results, encoding="utf-8") as f:
+        results = json.load(f)
+    r = evaluate(results, dataset)
+    print(r["table"])
+    print(f"\nacordo bruto entre os avaliadores: {r['rawAgreement']}; desacordos: {len(r['disagreements'])}")
+    if r["status"] == "complete":
+        print(json.dumps(r["report"], indent=1, default=str))
+    else:
+        print("\nmétricas NÃO calculadas: rótulos incompletos.")
+        if r["missingPairs"]:
+            print("pares sem rótulo de algum avaliador: " + ", ".join(f"{s}/{j}" for s, j in r["missingPairs"]))
+        if r["undecided"]:
+            print("desacordos sem decisão em 'adjudicated': " + ", ".join(f"{s}/{j}" for s, j in r["undecided"]))
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump({k: v for k, v in r.items() if k != "table"}, f, ensure_ascii=False, indent=1, default=str)
+        print(f"\nresultado gravado em {args.out}")
+
+
 def cmd_deactivate(args, dataset):
     api = Api(args.base)
     creds = load_creds(args.creds)
@@ -306,11 +345,12 @@ def cmd_deactivate(args, dataset):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=("seed", "collect", "deactivate"))
+    ap.add_argument("command", choices=("seed", "collect", "evaluate", "deactivate"))
     ap.add_argument("--base", default="http://localhost:8080")
     ap.add_argument("--dataset", default=os.path.join(HERE, "dataset.json"))
     ap.add_argument("--creds", default=os.path.join(HERE, "out", "creds.json"))
-    ap.add_argument("--out", default=os.path.join(HERE, "out", "results.json"))
+    ap.add_argument("--out", default=None, help="arquivo de saída (collect: out/results.json; evaluate: opcional)")
+    ap.add_argument("--results", default=os.path.join(HERE, "out", "results-gemini.json"), help="resultado coletado, lido por evaluate")
     ap.add_argument("--env-file", default=os.path.join(HERE, "..", "..", ".env"))
     ap.add_argument("--allow-semantic", action="store_true", help="aceita respostas HYBRID/FALLBACK (só com autorização explícita)")
     ap.add_argument("--dry-run", action="store_true", help="valida o dataset e mostra o plano, sem rede")
@@ -320,6 +360,10 @@ def main(argv=None):
         print(f"dataset ok: {len(dataset['students'])} estudantes x {len(dataset['jobs'])} vagas = "
               f"{len(dataset['students']) * len(dataset['jobs'])} pares; comando '{args.command}' não executado (--dry-run).")
         return 0
+    if args.command == "evaluate":  # offline: sem checagem de host nem de Gemini, sem rede
+        cmd_evaluate(args, dataset)
+        return 0
+    args.out = args.out or os.path.join(HERE, "out", "results.json")
     require_local(args.base)
     if not args.allow_semantic and args.command != "deactivate":
         refuse_if_gemini_enabled(args.env_file)

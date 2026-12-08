@@ -1,7 +1,9 @@
 """Testes da parte pura do script de coleta (validação do dataset, trava do Gemini, relatório). Sem rede."""
-import copy
+import contextlib
+import io
 import json
 import pathlib
+import tempfile
 import unittest
 
 import matching_eval as me
@@ -108,6 +110,72 @@ class SemanticGuardTests(unittest.TestCase):
     def test_allowed_with_the_explicit_flag_and_structured_is_always_fine(self):
         me.guard_score_types({"S1": {"J1": _api(90, 89, 98, "HYBRID")}}, allow_semantic=True)
         me.guard_score_types({"S1": {"J1": _api(90)}}, allow_semantic=False)
+
+
+class EvaluateTests(unittest.TestCase):
+    """Subcomando offline: relê o resultado já coletado e junta os rótulos, sem rede."""
+    DATASET = ReportTests.DATASET
+
+    def _dataset(self, a, b, adjudicated=None):
+        d = json.loads(json.dumps(self.DATASET))
+        d["labels"] = {"rater_a": {"S1": a}, "rater_b": {"S1": b}, "adjudicated": adjudicated or {}}
+        return d
+
+    def _results(self):
+        rows = me.build_rows(self.DATASET, {"S1": {"J1": _api(90, 89, 98, "HYBRID"), "J2": _api(10, 79, 23, "HYBRID")}})
+        return {"rows": rows}
+
+    def test_complete_labels_give_the_metrics(self):
+        labels = {"J1": C, "J2": I}
+        r = me.evaluate(self._results(), self._dataset(labels, dict(labels)))
+        self.assertEqual(r["status"], "complete")
+        self.assertEqual(r["report"]["series"]["hybrid"]["p_at_1"], 1.0)
+        self.assertEqual(r["missingPairs"], [])
+        self.assertEqual(r["rawAgreement"], 1.0)
+
+    def test_incomplete_labels_list_the_missing_pairs_without_failing(self):
+        r = me.evaluate(self._results(), self._dataset({"J1": C, "J2": None}, {"J1": C, "J2": None}))
+        self.assertEqual(r["status"], "incomplete")
+        self.assertIsNone(r["report"])
+        self.assertEqual(r["missingPairs"], [("S1", "J2")])
+
+    def test_disagreement_without_decision_is_reported_and_blocks_the_metrics(self):
+        r = me.evaluate(self._results(), self._dataset({"J1": C, "J2": I}, {"J1": C, "J2": P}))
+        self.assertEqual(r["status"], "incomplete")
+        self.assertEqual(r["disagreements"], [("S1", "J2", I, P)])
+        self.assertEqual(r["undecided"], [("S1", "J2")])
+        self.assertEqual(r["rawAgreement"], 0.5)
+
+    def test_adjudicated_disagreement_gives_the_metrics_and_stays_listed(self):
+        r = me.evaluate(self._results(), self._dataset({"J1": C, "J2": I}, {"J1": C, "J2": P}, {"S1": {"J2": I}}))
+        self.assertEqual(r["status"], "complete")
+        self.assertEqual(r["disagreements"], [("S1", "J2", I, P)])
+        self.assertEqual(r["undecided"], [])
+
+    def test_cli_runs_offline_and_writes_the_output(self):
+        labels = {"J1": C, "J2": I}
+        with tempfile.TemporaryDirectory() as tmp:
+            res, ds, out = (pathlib.Path(tmp) / n for n in ("res.json", "ds.json", "out.json"))
+            res.write_text(json.dumps(self._results()))
+            ds.write_text(json.dumps(self._dataset(labels, dict(labels))))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = me.main(["evaluate", "--results", str(res), "--dataset", str(ds), "--out", str(out), "--base", "http://example.invalid"])
+            self.assertEqual(code, 0)
+            self.assertIn("p_at_1", buf.getvalue())
+            self.assertEqual(json.loads(out.read_text())["status"], "complete")
+
+    def test_cli_with_incomplete_labels_names_the_missing_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            res, ds = (pathlib.Path(tmp) / n for n in ("res.json", "ds.json"))
+            res.write_text(json.dumps(self._results()))
+            ds.write_text(json.dumps(self._dataset({"J1": None, "J2": None}, {"J1": None, "J2": None})))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = me.main(["evaluate", "--results", str(res), "--dataset", str(ds), "--out", str(pathlib.Path(tmp) / "o.json")])
+            self.assertEqual(code, 0)
+            self.assertIn("S1/J1", buf.getvalue())
+            self.assertIn("S1/J2", buf.getvalue())
 
 
 if __name__ == "__main__":
