@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { ApiError } from '@/shared/api/apiError'
 import { useLoader } from '@/shared/composables/useLoader'
 import { formatDate } from '@/shared/format'
+import AlertMessage from '@/shared/ui/AlertMessage.vue'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import LoadState from '@/shared/ui/LoadState.vue'
 import SectionCard from '@/shared/ui/SectionCard.vue'
@@ -24,6 +25,7 @@ const skills = useLoader(() => studentApi.getSkills().catch(missingProfile))
 const resume = useLoader(() => studentApi.getResume().catch(missingProfile))
 const eligibility = useEligibility()
 const applications = useLoader(() => applicationApi.listOwn('', 0, 3))
+const suspended = useLoader(() => applicationApi.listOwn('SUSPENDED', 0, 1))
 const recommended = useLoader(() => jobApi.recommended(0, 3).catch(missingProfile))
 
 const checklistLoading = computed(() => profile.loading.value || skills.loading.value || resume.loading.value || eligibility.loading.value || applications.loading.value)
@@ -41,6 +43,11 @@ const pending = computed(() => steps.value.filter((s) => !s.done).length)
 <template>
   <div class="space-y-6">
     <h1 class="text-2xl font-semibold">Início</h1>
+
+    <AlertMessage v-if="(suspended.data.value?.totalElements ?? 0) > 0" tone="warning" data-testid="suspended-notice">
+      Você tem {{ suspended.data.value?.totalElements }} {{ suspended.data.value?.totalElements === 1 ? 'candidatura suspensa' : 'candidaturas suspensas' }}.
+      <RouterLink to="/estudante/candidaturas?status=SUSPENDED" class="font-medium underline underline-offset-4">Ver candidaturas suspensas</RouterLink>
+    </AlertMessage>
 
     <SectionCard title="Para se candidatar" description="O que falta para você usar o Nexora por completo.">
       <LoadState :loading="checklistLoading" :error="checklistError" label="Carregando seu andamento…" @retry="() => { profile.load(); skills.load(); resume.load(); eligibility.load(); applications.load() }">

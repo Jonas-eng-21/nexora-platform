@@ -17,6 +17,8 @@ export interface ApplicationCreated {
 }
 
 /** GET /applications/me */
+export type SuspensionReason = 'ACADEMIC_AFFILIATION_REVOKED' | 'UNIVERSITY_SUSPENDED'
+
 export interface ApplicationSummary {
   id: string
   jobId: string
@@ -26,6 +28,9 @@ export interface ApplicationSummary {
   resumeType: ResumeType
   appliedAt: string
   updatedAt: string
+  /** Só em candidatura suspensa; nulo nas demais. */
+  suspensionReason: SuspensionReason | null
+  suspendedAt: string | null
 }
 
 /** GET /applications/{id}/resume quando PLATFORM. */

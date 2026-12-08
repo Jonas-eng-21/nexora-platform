@@ -7,8 +7,9 @@ import { applicationApi } from '../api/applicationApi'
 vi.mock('@/features/authentication/api/authApi', () => ({ authApi: { login: vi.fn(), register: vi.fn(), me: vi.fn() } }))
 vi.mock('../api/applicationApi', () => ({ applicationApi: { listOwn: vi.fn(), readResume: vi.fn(), apply: vi.fn() } }))
 
-const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`) => ({
+const app = (id: string, status: string, resumeType = 'PLATFORM', title = `Vaga ${id}`, suspensionReason: string | null = null, suspendedAt: string | null = null) => ({
   id, jobId: `j${id}`, jobTitle: title, companyName: 'ACME Tech', status, resumeType, appliedAt: '2026-11-12T10:00:00Z', updatedAt: '2026-11-12T10:00:00Z',
+  suspensionReason, suspendedAt,
 })
 const page = (content: unknown[], totalPages = 1) => ({ content, page: 0, size: 10, totalElements: content.length, totalPages })
 
@@ -26,12 +27,42 @@ describe('ApplicationsView', () => {
     expect(text).toContain('Currículo do Nexora')
   })
 
-  it('explains a suspended application and that history is kept', async () => {
+  it('explains a suspension caused by a revoked affiliation, with the next step and the link to the affiliation page', async () => {
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'SUSPENDED', 'PLATFORM', 'Vaga 1', 'ACADEMIC_AFFILIATION_REVOKED', '2026-11-14T09:00:00Z')]) as never)
+    const { wrapper } = await mountAt('/estudante/candidaturas')
+    const text = wrapper.get('article').text()
+    expect(text).toContain('Suspensa em')
+    expect(text).toContain('seu vínculo acadêmico foi revogado')
+    expect(text).toContain('novo vínculo')
+    expect(text).toContain('empresa responsável ou o administrador')
+    expect(text).toContain('histórico')
+    expect(wrapper.get('article a[href="/estudante/vinculo"]').text()).toContain('vínculo')
+  })
+
+  it('explains a suspension caused by a suspended university without saying the affiliation was revoked', async () => {
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'SUSPENDED', 'PDF', 'Vaga 1', 'UNIVERSITY_SUSPENDED', '2026-11-14T09:00:00Z')]) as never)
+    const { wrapper } = await mountAt('/estudante/candidaturas')
+    const text = wrapper.get('article').text()
+    expect(text).toContain('conta da sua universidade foi suspensa')
+    expect(text).not.toContain('foi revogado')
+    expect(text).toContain('empresa responsável ou o administrador')
+    expect(wrapper.get('article a[href="/estudante/vinculo"]').text()).toContain('vínculo')
+  })
+
+  it('keeps a generic explanation when a suspended application has no recorded reason', async () => {
     vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'SUSPENDED')]) as never)
     const { wrapper } = await mountAt('/estudante/candidaturas')
-    expect(wrapper.text()).toContain('Suspensa')
-    expect(wrapper.text()).toContain('vínculo acadêmico deixou de valer')
-    expect(wrapper.text()).toContain('reativação')
+    expect(wrapper.get('article').text()).toContain('vínculo acadêmico deixou de valer')
+    expect(wrapper.get('article').text()).not.toContain('Suspensa em')
+  })
+
+  it('shows no suspension message for applications that are not suspended', async () => {
+    vi.mocked(applicationApi.listOwn).mockResolvedValue(page([app('1', 'IN_REVIEW'), app('2', 'APPROVED')]) as never)
+    const { wrapper } = await mountAt('/estudante/candidaturas')
+    const text = wrapper.text()
+    expect(text).not.toContain('Suspensa em')
+    expect(text).not.toContain('suspensa porque')
+    expect(wrapper.find('article a[href="/estudante/vinculo"]').exists()).toBe(false)
   })
 
   it('the status filter really filters through the API and the URL', async () => {

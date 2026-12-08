@@ -67,4 +67,21 @@ describe('StudentHomeView', () => {
     expect(doneView.wrapper.text()).toContain('Escolher áreas de interesse')
     expect(doneView.wrapper.findAll('ol a').map((a) => a.attributes('href'))).not.toContain('/estudante/curriculo')
   })
+
+  it('warns about suspended applications with a link to them, and stays quiet when there are none', async () => {
+    vi.mocked(studentApi.getProfile).mockResolvedValue({ id: 'p', fullName: 'Ana', course: null, institution: null, location: null, summary: null })
+    vi.mocked(studentApi.getSkills).mockResolvedValue([{ id: 's1', name: 'Java' }])
+    vi.mocked(affiliationApi.eligibility).mockResolvedValue({ eligible: false })
+    vi.mocked(jobApi.recommended).mockResolvedValue(page([]) as never)
+    const suspended = { totalElements: 2 }
+    vi.mocked(applicationApi.listOwn).mockImplementation((status: string) => Promise.resolve((status === 'SUSPENDED' ? { ...page([]), ...suspended } : page([])) as never))
+    const warned = await mountAt('/estudante')
+    const alert = warned.wrapper.get('[data-testid="suspended-notice"]')
+    expect(alert.text()).toContain('2 candidaturas suspensas')
+    expect(alert.get('a').attributes('href')).toBe('/estudante/candidaturas?status=SUSPENDED')
+    resetDom()
+    vi.mocked(applicationApi.listOwn).mockImplementation(() => Promise.resolve(page([]) as never))
+    const quiet = await mountAt('/estudante')
+    expect(quiet.wrapper.find('[data-testid="suspended-notice"]').exists()).toBe(false)
+  })
 })

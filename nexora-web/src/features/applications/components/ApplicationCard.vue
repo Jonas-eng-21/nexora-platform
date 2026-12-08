@@ -7,6 +7,11 @@ import type { ApplicationSummary } from '../types'
 import ResumeViewer from './ResumeViewer.vue'
 
 defineProps<{ application: ApplicationSummary }>()
+
+const CAUSE: Record<string, string> = {
+  ACADEMIC_AFFILIATION_REVOKED: 'seu vínculo acadêmico foi revogado. Para voltar a se candidatar, solicite um novo vínculo.',
+  UNIVERSITY_SUSPENDED: 'a conta da sua universidade foi suspensa. Seu vínculo só volta a valer quando a universidade for reativada.',
+}
 </script>
 
 <template>
@@ -21,9 +26,14 @@ defineProps<{ application: ApplicationSummary }>()
       <StatusBadge :tone="APPLICATION_STATUS_TONE[application.status]">{{ APPLICATION_STATUS_LABEL[application.status] }}</StatusBadge>
     </div>
     <p class="mt-2 text-sm text-muted">Enviada em {{ formatDate(application.appliedAt) }} · {{ RESUME_TYPE_LABEL[application.resumeType] }}</p>
-    <p v-if="application.status === 'SUSPENDED'" class="mt-2 text-sm">
-      Candidatura suspensa porque seu vínculo acadêmico deixou de valer. O histórico e o documento foram mantidos; a reativação é uma ação da empresa ou do administrador.
-    </p>
+    <div v-if="application.status === 'SUSPENDED'" class="mt-2 space-y-1 text-sm">
+      <p v-if="application.suspensionReason">
+        <span v-if="application.suspendedAt">Suspensa em {{ formatDate(application.suspendedAt) }}, porque </span><span v-else>Suspensa porque </span>{{ CAUSE[application.suspensionReason] }}
+      </p>
+      <p v-else>Candidatura suspensa porque seu vínculo acadêmico deixou de valer.</p>
+      <p>O histórico e o documento foram mantidos. Depois de regularizar o vínculo, a reativação é uma ação da empresa responsável ou o administrador.</p>
+      <RouterLink to="/estudante/vinculo" class="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">Ver meu vínculo acadêmico</RouterLink>
+    </div>
 
     <div class="mt-4"><ResumeViewer :application-id="application.id" :resume-type="application.resumeType" /></div>
   </article>
