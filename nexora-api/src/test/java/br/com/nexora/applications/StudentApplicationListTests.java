@@ -107,7 +107,8 @@ class StudentApplicationListTests {
 				.andExpect(jsonPath("$.content[0].updatedAt").isNotEmpty())
 				.andExpect(jsonPath("$.content[0].suspensionReason").value(nullValue()))
 				.andExpect(jsonPath("$.content[0].suspendedAt").value(nullValue()))
-				.andExpect(jsonPath("$.content[0].length()").value(10));
+				.andExpect(jsonPath("$.content[0].statusReason").value(nullValue()))
+				.andExpect(jsonPath("$.content[0].length()").value(11));
 	}
 
 	@Test
@@ -128,6 +129,25 @@ class StudentApplicationListTests {
 		assertEquals("ACADEMIC_AFFILIATION_REVOKED", this.<String>read(body, "$.content[2].suspensionReason"));
 		assertEquals("2026-11-01T12:00:00Z", this.<String>read(body, "$.content[2].suspendedAt"));
 		assertEquals(revoked.toString(), this.<String>read(body, "$.content[2].id"));
+	}
+
+	@Test
+	void onlyARejectedApplicationExposesTheCompanysReasonToTheStudent() throws Exception {
+		UUID rejected = insert(student, publishJob(company, "Rejeitada com motivo"), "REJECTED", "PLATFORM", base);
+		UUID rejectedWithoutReason = insert(student, publishJob(company, "Rejeitada sem motivo"), "REJECTED", "PLATFORM", base.plus(1, ChronoUnit.DAYS));
+		UUID approved = insert(student, publishJob(company, "Aprovada com nota"), "APPROVED", "PLATFORM", base.plus(2, ChronoUnit.DAYS));
+		jdbcTemplate.update("UPDATE applications SET status_reason = 'Perfil abaixo do esperado' WHERE id = ?", rejected);
+		jdbcTemplate.update("UPDATE applications SET status_reason = 'Nota interna da empresa' WHERE id = ?", approved);
+		entityManager.flush();
+		entityManager.clear();
+
+		String body = as(student, get(LIST)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertEquals("APPROVED", this.<String>read(body, "$.content[0].status"));
+		assertNull(this.<Object>read(body, "$.content[0].statusReason"));
+		assertEquals(rejectedWithoutReason.toString(), this.<String>read(body, "$.content[1].id"));
+		assertNull(this.<Object>read(body, "$.content[1].statusReason"));
+		assertEquals(rejected.toString(), this.<String>read(body, "$.content[2].id"));
+		assertEquals("Perfil abaixo do esperado", this.<String>read(body, "$.content[2].statusReason"));
 	}
 
 	private <T> T read(String json, String path) {

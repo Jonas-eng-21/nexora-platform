@@ -18,12 +18,16 @@ public record ApplicationSummaryResponse(UUID id, UUID jobId, String jobTitle, S
 		@Schema(description = "Quando a candidatura foi enviada") Instant appliedAt, Instant updatedAt,
 		@Schema(description = "Causa da suspensão automática; nulo se a candidatura não está suspensa")
 		SuspensionReason suspensionReason,
-		@Schema(description = "Quando a candidatura foi suspensa; nulo se não está suspensa") Instant suspendedAt) {
+		@Schema(description = "Quando a candidatura foi suspensa; nulo se não está suspensa") Instant suspendedAt,
+		@Schema(description = "Motivo informado pela empresa ao rejeitar; nulo se não foi rejeitada ou sem motivo. "
+				+ "Motivos de outras mudanças de andamento não são expostos ao estudante")
+		String statusReason) {
 
 	public static ApplicationSummaryResponse from(Application application) {
 		return new ApplicationSummaryResponse(application.getId(), application.getJob().getId(),
 				application.getJob().getTitle(), application.getJob().getCompany().getName(),
 				application.getStatus(), application.getResumeType(), application.getCreatedAt(),
-				application.getUpdatedAt(), application.getSuspensionReason(), application.getSuspendedAt());
+				application.getUpdatedAt(), application.getSuspensionReason(), application.getSuspendedAt(),
+				application.getStatus() == ApplicationStatus.REJECTED ? application.getStatusReason() : null);
 	}
 }
