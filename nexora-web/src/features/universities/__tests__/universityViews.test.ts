@@ -120,6 +120,15 @@ describe('home', () => {
   })
 })
 
+describe('received requests message', () => {
+  it('shows the message the student wrote, and nothing when there is none', async () => {
+    const { wrapper } = await open([req('1', 'PENDING', { requestMessage: 'Fui revogada por engano.' }), req('2', 'PENDING')])
+    const cards = wrapper.findAll('article')
+    expect(cards[0]!.text()).toContain('Mensagem do estudante: Fui revogada por engano.')
+    expect(cards[1]!.text()).not.toContain('Mensagem do estudante')
+  })
+})
+
 describe('received requests', () => {
   it('lists the authorized fields, dates and reasons; never an e-mail', async () => {
     const { wrapper } = await open([

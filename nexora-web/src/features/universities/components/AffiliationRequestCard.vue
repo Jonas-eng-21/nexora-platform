@@ -86,6 +86,7 @@ async function confirm(reason: string) {
     <p class="text-sm text-muted">
       Solicitado em {{ formatDate(request.requestedAt) }}<template v-if="request.decidedAt"> · decidido em {{ formatDate(request.decidedAt) }}</template><template v-if="request.revokedAt"> · revogado em {{ formatDate(request.revokedAt) }}</template>
     </p>
+    <p v-if="request.requestMessage" class="text-sm"><span class="text-muted">Mensagem do estudante:</span> {{ request.requestMessage }}</p>
     <p v-if="request.decisionReason" class="text-sm"><span class="text-muted">Motivo da decisão:</span> {{ request.decisionReason }}</p>
     <p v-if="request.revocationReason" class="text-sm"><span class="text-muted">Motivo da revogação:</span> {{ request.revocationReason }}</p>
 

@@ -17,6 +17,8 @@ export interface Affiliation {
   decisionReason: string | null
   revokedAt: string | null
   revocationReason: string | null
+  /** Mensagem opcional do estudante ao pedir o vínculo; nula se não houve. */
+  requestMessage: string | null
 }
 
 /** GET/PUT /universities/me */
@@ -55,6 +57,7 @@ export interface ReceivedAffiliation {
   decisionReason: string | null
   revokedAt: string | null
   revocationReason: string | null
+  requestMessage: string | null
 }
 
 /** GET /universities/me/summary */

@@ -33,8 +33,62 @@ describe('AffiliationView', () => {
     vi.mocked(affiliationApi.listOwn).mockResolvedValue([item('PENDING')] as never)
     await wrapper.get('form').trigger('submit')
     await settle()
-    expect(affiliationApi.request).toHaveBeenCalledWith('u1')
+    expect(affiliationApi.request).toHaveBeenCalledWith('u1', undefined)
     expect(wrapper.text()).toContain('Aguardando análise')
+  })
+
+  describe('request message', () => {
+    beforeEach(() => {
+      vi.mocked(affiliationApi.eligibility).mockResolvedValue({ eligible: false })
+      vi.mocked(affiliationApi.listOwn).mockResolvedValue([])
+      vi.mocked(affiliationApi.request).mockResolvedValue(item('PENDING') as never)
+    })
+
+    it('offers an optional message with a clear limit and counter', async () => {
+      const { wrapper } = await mountAt('/estudante/vinculo')
+      const field = wrapper.get('textarea[name="requestMessage"]')
+      expect(field.attributes('maxlength')).toBe('500')
+      expect(wrapper.text()).toContain('Mensagem para a universidade')
+      expect(wrapper.text()).toContain('0 de 500 caracteres')
+      await field.setValue('Olá')
+      expect(wrapper.text()).toContain('3 de 500 caracteres')
+    })
+
+    it('sends the trimmed message with the request and clears the field afterwards', async () => {
+      const { wrapper } = await mountAt('/estudante/vinculo')
+      await wrapper.get('select').setValue('u1')
+      await wrapper.get('textarea[name="requestMessage"]').setValue('  Já regularizei a matrícula.  ')
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      expect(affiliationApi.request).toHaveBeenCalledWith('u1', 'Já regularizei a matrícula.')
+    })
+
+    it('treats a blank message as no message', async () => {
+      const { wrapper } = await mountAt('/estudante/vinculo')
+      await wrapper.get('select').setValue('u1')
+      await wrapper.get('textarea[name="requestMessage"]').setValue('    ')
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      expect(affiliationApi.request).toHaveBeenCalledWith('u1', undefined)
+    })
+
+    it('does not send a message above 500 characters', async () => {
+      const { wrapper } = await mountAt('/estudante/vinculo')
+      await wrapper.get('select').setValue('u1')
+      await wrapper.get('textarea[name="requestMessage"]').setValue('x'.repeat(501))
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      expect(wrapper.text()).toContain('Use até 500 caracteres.')
+      expect(affiliationApi.request).not.toHaveBeenCalled()
+    })
+
+    it('shows the message sent in the history, and nothing when there was none', async () => {
+      vi.mocked(affiliationApi.listOwn).mockResolvedValue([item('PENDING', { requestMessage: 'Peço a validação.' }), item('REJECTED', { id: 'a0' })] as never)
+      const { wrapper } = await mountAt('/estudante/vinculo')
+      const entries = wrapper.findAll('ul.divide-y li')
+      expect(entries[0]!.text()).toContain('Sua mensagem: Peço a validação.')
+      expect(entries[1]!.text()).not.toContain('Sua mensagem')
+    })
   })
 
   it('shows the validated state and the whole history with the decision reasons', async () => {

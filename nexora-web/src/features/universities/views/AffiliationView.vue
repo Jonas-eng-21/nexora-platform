@@ -9,6 +9,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import LoadState from '@/shared/ui/LoadState.vue'
 import SectionCard from '@/shared/ui/SectionCard.vue'
 import SelectField from '@/shared/ui/SelectField.vue'
+import TextField from '@/shared/ui/TextField.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
 import { affiliationApi } from '../api/affiliationApi'
 import { AFFILIATION_STATUS_LABEL, AFFILIATION_STATUS_TONE } from '../labels'
@@ -18,7 +19,10 @@ const eligibility = useEligibility()
 const history = useLoader(() => affiliationApi.listOwn())
 const universities = useLoader(() => affiliationApi.listUniversities())
 
+const MESSAGE_MAX = 500
 const universityId = ref('')
+const message = ref('')
+const messageError = ref('')
 const submitting = ref(false)
 const error = ref<ApiError | null>(null)
 const fieldError = ref('')
@@ -36,12 +40,14 @@ async function submit() {
   error.value = null
   sent.value = false
   fieldError.value = universityId.value ? '' : 'Escolha a universidade.'
-  if (fieldError.value) return
+  messageError.value = message.value.trim().length > MESSAGE_MAX ? `Use até ${MESSAGE_MAX} caracteres.` : ''
+  if (fieldError.value || messageError.value) return
   submitting.value = true
   try {
-    await affiliationApi.request(universityId.value)
+    await affiliationApi.request(universityId.value, message.value.trim() || undefined)
     sent.value = true
     universityId.value = ''
+    message.value = ''
     await Promise.all([history.load(), eligibility.load()])
   } catch (e) {
     error.value = toApiError(e)
@@ -75,6 +81,7 @@ async function submit() {
           <AlertMessage v-if="error" tone="error">{{ error.message }}</AlertMessage>
           <AlertMessage v-if="sent" tone="success">Pedido enviado. A universidade vai analisar e você verá a decisão no histórico abaixo.</AlertMessage>
           <SelectField v-model="universityId" label="Universidade" name="universityId" placeholder="Selecione…" :options="options" required :error="fieldError" />
+          <TextField v-model="message" label="Mensagem para a universidade" name="requestMessage" multiline :maxlength="MESSAGE_MAX" :hint="`Opcional. Por exemplo, explique por que pede um novo vínculo. ${message.length} de ${MESSAGE_MAX} caracteres.`" :error="messageError" />
           <BaseButton type="submit" :loading="submitting">{{ submitting ? 'Enviando…' : 'Solicitar vínculo' }}</BaseButton>
         </form>
       </LoadState>
@@ -90,6 +97,7 @@ async function submit() {
               <StatusBadge :tone="AFFILIATION_STATUS_TONE[a.status]">{{ AFFILIATION_STATUS_LABEL[a.status] }}</StatusBadge>
             </div>
             <p class="text-sm text-muted">Solicitado em {{ formatDate(a.requestedAt) }}<template v-if="a.decidedAt"> · decidido em {{ formatDate(a.decidedAt) }}</template><template v-if="a.revokedAt"> · revogado em {{ formatDate(a.revokedAt) }}</template></p>
+            <p v-if="a.requestMessage" class="text-sm"><span class="text-muted">Sua mensagem:</span> {{ a.requestMessage }}</p>
             <p v-if="a.decisionReason" class="text-sm"><span class="text-muted">Motivo da decisão:</span> {{ a.decisionReason }}</p>
             <p v-if="a.revocationReason" class="text-sm"><span class="text-muted">Motivo da revogação:</span> {{ a.revocationReason }}</p>
           </li>

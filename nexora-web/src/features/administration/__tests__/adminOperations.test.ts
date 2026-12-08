@@ -63,6 +63,11 @@ describe('admin affiliations', () => {
     expect(labels(3)).toEqual([])
   })
 
+  it('the admin also sees the message the student wrote with the request', async () => {
+    const { wrapper } = await open([aff('1', 'PENDING', { requestMessage: 'Peço revisão do vínculo.' })])
+    expect(wrapper.get('article').text()).toContain('Mensagem do estudante: Peço revisão do vínculo.')
+  })
+
   it('the admin must give a reason even to approve (backend contract), and the call uses the admin route', async () => {
     vi.mocked(adminApi.approveAffiliation).mockResolvedValue(aff('1', 'APPROVED') as never)
     const { wrapper } = await open([aff('1', 'PENDING')])
