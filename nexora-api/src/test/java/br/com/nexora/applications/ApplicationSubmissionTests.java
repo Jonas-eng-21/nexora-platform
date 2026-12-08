@@ -4,9 +4,11 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -109,6 +111,69 @@ class ApplicationSubmissionTests {
 		// As competências do catálogo não ficam dentro do Resume: o snapshot as leva à parte.
 		assertEquals(List.of(java()), JsonPath.<List<String>>read(snapshot, "$.skills[?(@.name == 'Java')].id"));
 		assertEquals(2, JsonPath.<List<Object>>read(snapshot, "$.skills").size());
+	}
+
+	@Test
+	void applicationRecordsTheStructuredScoreOfTheMomentAndItNeverChanges() throws Exception {
+		affiliate(student, "APPROVED");
+		int expected = JsonPath.<Integer>read(as(student, get("/api/v1/matching/jobs/" + jobId)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString(), "$.match.structuredScore");
+		String pdfJob = publishJob(company, "Segunda vaga");
+
+		as(student, applyTo(jobId, PLATFORM)).andExpect(status().isCreated());
+		as(student, multipart("/api/v1/jobs/" + pdfJob + "/applications").file(
+				new org.springframework.mock.web.MockMultipartFile("file", "cv.pdf", "application/pdf", "%PDF-1.4 x".getBytes()))
+				.param("resumeType", "PDF")).andExpect(status().isCreated());
+
+		assertEquals(expected, recordedScore(jobId));
+		assertEquals("v1", recordedVersion(jobId));
+		// O PDF não entra no cálculo: o score vem do currículo-base, igual ao da candidatura com o currículo Nexora.
+		assertEquals(recordedScore(pdfJob), recordedScore(jobId));
+
+		as(student, put("/api/v1/students/me/skills").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"skillIds\": []}")).andExpect(status().isOk());
+		as(student, put("/api/v1/students/me/resume").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"interestAreas\": [\"DATA\"]}")).andExpect(status().isOk());
+		jdbcTemplate.update("UPDATE jobs SET title = 'Outro título' WHERE id = ?::uuid", jobId);
+		entityManager.flush();
+		entityManager.clear();
+
+		assertEquals(expected, recordedScore(jobId));
+		assertEquals("v1", recordedVersion(jobId));
+	}
+
+	@Test
+	void studentWithNothingToCompareHasNoScoreRecorded() throws Exception {
+		affiliate(student, "APPROVED");
+		as(student, put("/api/v1/students/me/skills").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"skillIds\": []}")).andExpect(status().isOk());
+		as(student, put("/api/v1/students/me/resume").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"interestAreas\": []}")).andExpect(status().isOk());
+
+		as(student, applyTo(jobId, PLATFORM)).andExpect(status().isCreated());
+
+		assertNull(recordedScore(jobId));
+		assertNull(recordedVersion(jobId));
+	}
+
+	@Test
+	void databaseRejectsARecordedScoreAbove100() throws Exception {
+		affiliate(student, "APPROVED");
+		as(student, applyTo(jobId, PLATFORM)).andExpect(status().isCreated());
+		entityManager.flush();
+
+		assertThrows(DataIntegrityViolationException.class,
+				() -> jdbcTemplate.update("UPDATE applications SET match_score_at_application = 101, match_algorithm_version = 'v1'"));
+	}
+
+	@Test
+	void databaseRejectsARecordedScoreWithoutItsAlgorithmVersion() throws Exception {
+		affiliate(student, "APPROVED");
+		as(student, applyTo(jobId, PLATFORM)).andExpect(status().isCreated());
+		entityManager.flush();
+
+		assertThrows(DataIntegrityViolationException.class,
+				() -> jdbcTemplate.update("UPDATE applications SET match_score_at_application = 50, match_algorithm_version = NULL"));
 	}
 
 	@Test
@@ -297,6 +362,16 @@ class ApplicationSubmissionTests {
 		return jdbcTemplate.queryForObject(
 				"SELECT resume_snapshot::text FROM applications WHERE student_id = ?", String.class,
 				studentProfileId(owner));
+	}
+
+	private Integer recordedScore(String job) {
+		entityManager.flush();
+		return jdbcTemplate.queryForObject("SELECT match_score_at_application FROM applications WHERE job_id = ?::uuid", Integer.class, job);
+	}
+
+	private String recordedVersion(String job) {
+		entityManager.flush();
+		return jdbcTemplate.queryForObject("SELECT match_algorithm_version FROM applications WHERE job_id = ?::uuid", String.class, job);
 	}
 
 	private String java() {

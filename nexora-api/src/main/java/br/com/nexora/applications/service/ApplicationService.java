@@ -24,6 +24,7 @@ import br.com.nexora.applications.entity.ResumeType;
 import br.com.nexora.applications.repository.ApplicationRepository;
 import br.com.nexora.jobs.entity.Job;
 import br.com.nexora.jobs.service.JobService;
+import br.com.nexora.matching.service.MatchingService;
 import br.com.nexora.shared.dto.PageResponse;
 import br.com.nexora.shared.exception.ApiException;
 import br.com.nexora.shared.security.AuthenticatedUser;
@@ -52,15 +53,17 @@ public class ApplicationService {
 	private final AcademicEligibilityService eligibilityService;
 	private final JobService jobService;
 	private final ResumeFileStorage fileStorage;
+	private final MatchingService matchingService;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
 			StudentProfileService studentProfileService, AcademicEligibilityService eligibilityService,
-			JobService jobService, ResumeFileStorage fileStorage) {
+			JobService jobService, ResumeFileStorage fileStorage, MatchingService matchingService) {
 		this.applicationRepository = applicationRepository;
 		this.studentProfileService = studentProfileService;
 		this.eligibilityService = eligibilityService;
 		this.jobService = jobService;
 		this.fileStorage = fileStorage;
+		this.matchingService = matchingService;
 	}
 
 	/**
@@ -89,7 +92,7 @@ public class ApplicationService {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "RESUME_FILE_NOT_ALLOWED",
 					"Não envie arquivo com o currículo da plataforma: escolha apenas uma das opções.");
 		}
-		return applicationRepository.saveAndFlush(Application.withPlatformResume(student, job));
+		return applicationRepository.saveAndFlush(withMatchRecorded(Application.withPlatformResume(student, job), student, job));
 	}
 
 	private Application withPdf(Student student, Job job, MultipartFile file) {
@@ -102,13 +105,23 @@ public class ApplicationService {
 
 		String key = fileStorage.store(content);
 		try {
-			return applicationRepository.saveAndFlush(
-					Application.withPdfResume(student, job, key, filename, content.length, PDF_CONTENT_TYPE));
+			return applicationRepository.saveAndFlush(withMatchRecorded(
+					Application.withPdfResume(student, job, key, filename, content.length, PDF_CONTENT_TYPE), student, job));
 		} catch (RuntimeException e) {
 			// O arquivo só existe para esta candidatura: sem a linha no banco, ele não pode ficar para trás.
 			fileStorage.deleteQuietly(key);
 			throw e;
 		}
+	}
+
+	/**
+	 * Grava a nota estruturada deste instante, sempre pelo currículo-base (o PDF nunca entra no cálculo). Sem dados
+	 * comparáveis, nada é gravado.
+	 */
+	private Application withMatchRecorded(Application application, Student student, Job job) {
+		matchingService.structuredMatch(student, job)
+				.ifPresent(m -> application.recordMatchAtSubmission(m.score(), m.algorithmVersion()));
+		return application;
 	}
 
 	/** PDF válido: tamanho, extensão, tipo declarado e assinatura (RNF-11). Nada é gravado antes de passar. */

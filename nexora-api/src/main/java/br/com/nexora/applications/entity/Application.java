@@ -86,6 +86,15 @@ public class Application {
 	@Column(name = "suspended_at")
 	private Instant suspendedAt;
 
+	/** Nota estruturada (0 a 100) no momento do envio; nula se não havia dados para comparar ou se é anterior à V21. */
+	@JdbcTypeCode(SqlTypes.SMALLINT)
+	@Column(name = "match_score_at_application", updatable = false)
+	private Integer matchScoreAtApplication;
+
+	/** Versão do algoritmo que gerou {@link #matchScoreAtApplication}; nula junto com ela. */
+	@Column(name = "match_algorithm_version", updatable = false, length = 20)
+	private String matchAlgorithmVersion;
+
 	// Definida no construtor (e não por @CreationTimestamp) para já constar na resposta de criação.
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -120,6 +129,12 @@ public class Application {
 		application.contentType = contentType;
 		application.createdAt = now();
 		return application;
+	}
+
+	/** Registra a nota do momento do envio. Só vale antes do primeiro INSERT: a coluna não é atualizável. */
+	public void recordMatchAtSubmission(int score, String algorithmVersion) {
+		this.matchScoreAtApplication = score;
+		this.matchAlgorithmVersion = algorithmVersion;
 	}
 
 	/**

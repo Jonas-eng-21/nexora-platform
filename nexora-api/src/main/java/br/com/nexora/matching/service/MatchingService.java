@@ -168,6 +168,16 @@ public class MatchingService {
 	}
 
 	/**
+	 * Resultado estruturado (só critérios, nunca o semântico: sem Gemini e determinístico) do estudante para a vaga,
+	 * ou vazio quando o currículo-base não tem nada para comparar. Para registrar a nota do momento do envio.
+	 */
+	public Optional<MatchResult> structuredMatch(Student student, Job job) {
+		return hasComparableData(student)
+				? Optional.of(matchCalculator.calculate(candidateOf(student), positionOf(job)))
+				: Optional.empty();
+	}
+
+	/**
 	 * Mesmo critério de {@link #currentScore}, para vários estudantes de uma mesma vaga (uma página de
 	 * candidaturas), com os embeddings obtidos em lote. Um resultado por estudante, na mesma ordem.
 	 */
