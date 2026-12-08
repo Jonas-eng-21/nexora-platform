@@ -1,0 +1,404 @@
+{
+ "version": 1,
+ "note": "Conjunto 100% FICTICIO e sintetico (4 estudantes x 5 vagas = 20 pares) para a avaliacao exploratoria do matching (andamento.md secao 10). Nao representa empresas nem candidatos reais.",
+ "labelsHowTo": "Dois avaliadores preenchem rater_a e rater_b de forma INDEPENDENTE, antes de ver qualquer score, com COMPATIBLE, PARTIAL ou INCOMPATIBLE. Desacordos sao decididos em adjudicated (e permanecem registrados). null = ainda nao rotulado; sem rotulos completos o script so coleta scores e nao calcula metricas.",
+ "students": [
+  {
+   "id": "S1",
+   "scenario": "backend Java com experiência",
+   "profile": {
+    "fullName": "[FICTICIO] Estudante Backend",
+    "course": "Sistemas de Informacao",
+    "institution": "[FICTICIO] Universidade de Avaliacao",
+    "location": "Recife",
+    "summary": "Estudante interessado em desenvolvimento backend com Java, APIs REST e bancos de dados relacionais."
+   },
+   "skills": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "APIs REST",
+    "Docker",
+    "Git"
+   ],
+   "resume": {
+    "education": [
+     {
+      "institution": "[FICTICIO] Universidade de Avaliacao",
+      "course": "Sistemas de Informacao",
+      "degree": "Bacharelado",
+      "startYear": 2023,
+      "endYear": 2027
+     }
+    ],
+    "experiences": [
+     {
+      "company": "[FICTICIO] Empresa de Exemplo",
+      "role": "Estagiario de Desenvolvimento Backend",
+      "description": "Desenvolvimento de endpoints REST em Java com Spring Boot, consultas em PostgreSQL e testes automatizados.",
+      "startDate": "2025-02",
+      "endDate": "2025-12"
+     }
+    ],
+    "projects": [
+     {
+      "name": "API de biblioteca universitaria",
+      "description": "Servico REST para emprestimo de livros com autenticacao JWT e persistencia em PostgreSQL.",
+      "url": "https://ficticio.invalid/p1"
+     }
+    ],
+    "courses": [
+     {
+      "name": "Persistencia de dados com JPA",
+      "institution": "[FICTICIO] Plataforma de Cursos",
+      "year": 2025
+     }
+    ],
+    "softSkills": [
+     "Comunicacao"
+    ],
+    "interests": [
+     "Arquitetura de software",
+     "Banco de dados"
+    ],
+    "interestAreas": [
+     "BACKEND"
+    ],
+    "preferredWorkModels": [
+     "REMOTE",
+     "HYBRID"
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "scenario": "frontend React com experiência",
+   "profile": {
+    "fullName": "[FICTICIO] Estudante Frontend",
+    "course": "Analise e Desenvolvimento de Sistemas",
+    "institution": "[FICTICIO] Universidade de Avaliacao",
+    "location": "Recife",
+    "summary": "Estudante interessado em construir interfaces web acessiveis e responsivas com React e TypeScript."
+   },
+   "skills": [
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "HTML",
+    "CSS",
+    "Git"
+   ],
+   "resume": {
+    "education": [
+     {
+      "institution": "[FICTICIO] Universidade de Avaliacao",
+      "course": "Analise e Desenvolvimento de Sistemas",
+      "degree": "Bacharelado",
+      "startYear": 2023,
+      "endYear": 2027
+     }
+    ],
+    "experiences": [
+     {
+      "company": "[FICTICIO] Agencia Digital",
+      "role": "Estagiario de Desenvolvimento Frontend",
+      "description": "Criacao de componentes React com TypeScript, estilizacao com CSS e testes de interface.",
+      "startDate": "2025-03",
+      "endDate": "2025-12"
+     }
+    ],
+    "projects": [
+     {
+      "name": "Painel de tarefas",
+      "description": "Aplicacao web em React com TypeScript, formularios validados e layout responsivo.",
+      "url": "https://ficticio.invalid/p2"
+     }
+    ],
+    "courses": [
+     {
+      "name": "Acessibilidade em interfaces web",
+      "institution": "[FICTICIO] Plataforma de Cursos",
+      "year": 2025
+     }
+    ],
+    "softSkills": [
+     "Trabalho em equipe"
+    ],
+    "interests": [
+     "Design de interfaces",
+     "Acessibilidade"
+    ],
+    "interestAreas": [
+     "FRONTEND"
+    ],
+    "preferredWorkModels": [
+     "REMOTE"
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "scenario": "análise de dados com experiência",
+   "profile": {
+    "fullName": "[FICTICIO] Estudante Dados",
+    "course": "Ciencia da Computacao",
+    "institution": "[FICTICIO] Universidade de Avaliacao",
+    "location": "Recife",
+    "summary": "Estudante interessado em analise de dados, estatistica e visualizacao de indicadores de negocio."
+   },
+   "skills": [
+    "Python",
+    "SQL",
+    "Pandas",
+    "Power BI",
+    "Análise de Dados",
+    "Machine Learning"
+   ],
+   "resume": {
+    "education": [
+     {
+      "institution": "[FICTICIO] Universidade de Avaliacao",
+      "course": "Ciencia da Computacao",
+      "degree": "Bacharelado",
+      "startYear": 2023,
+      "endYear": 2027
+     }
+    ],
+    "experiences": [
+     {
+      "company": "[FICTICIO] Consultoria de Dados",
+      "role": "Estagiario de Analise de Dados",
+      "description": "Limpeza de dados com Pandas, consultas SQL e construcao de paineis no Power BI.",
+      "startDate": "2025-02",
+      "endDate": "2025-12"
+     }
+    ],
+    "projects": [
+     {
+      "name": "Previsao de evasao escolar",
+      "description": "Modelo de classificacao em Python com Pandas para identificar risco de evasao.",
+      "url": "https://ficticio.invalid/p3"
+     }
+    ],
+    "courses": [
+     {
+      "name": "Estatistica aplicada a dados",
+      "institution": "[FICTICIO] Plataforma de Cursos",
+      "year": 2025
+     }
+    ],
+    "softSkills": [
+     "Pensamento analitico"
+    ],
+    "interests": [
+     "Estatistica",
+     "Visualizacao de dados"
+    ],
+    "interestAreas": [
+     "DATA"
+    ],
+    "preferredWorkModels": [
+     "HYBRID"
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "scenario": "iniciante sem experiência",
+   "profile": {
+    "fullName": "[FICTICIO] Estudante Iniciante",
+    "course": "Sistemas de Informacao",
+    "institution": "[FICTICIO] Universidade de Avaliacao",
+    "location": "Garanhuns",
+    "summary": "Estudante do primeiro periodo, comecando a aprender programacao e ainda sem experiencia profissional."
+   },
+   "skills": [
+    "Git",
+    "HTML"
+   ],
+   "resume": {
+    "education": [
+     {
+      "institution": "[FICTICIO] Universidade de Avaliacao",
+      "course": "Sistemas de Informacao",
+      "degree": "Bacharelado",
+      "startYear": 2026,
+      "endYear": 2030
+     }
+    ],
+    "experiences": [],
+    "projects": [],
+    "courses": [
+     {
+      "name": "Logica de programacao",
+      "institution": "[FICTICIO] Plataforma de Cursos",
+      "year": 2026
+     }
+    ],
+    "softSkills": [
+     "Vontade de aprender"
+    ],
+    "interests": [
+     "Programacao"
+    ],
+    "interestAreas": [],
+    "preferredWorkModels": []
+   }
+  }
+ ],
+ "jobs": [
+  {
+   "id": "J1",
+   "scenario": "backend Java",
+   "title": "[FICTICIO] Estagio em Desenvolvimento Backend Java",
+   "description": "Vaga ficticia: desenvolver e testar APIs REST com Java e Spring Boot, consultas em banco de dados PostgreSQL e boas praticas de engenharia de software.",
+   "area": "BACKEND",
+   "location": "Recife",
+   "workModel": "REMOTE",
+   "level": "INTERNSHIP",
+   "requiredSkills": [
+    "Java",
+    "Spring Boot"
+   ],
+   "desiredSkills": [
+    "PostgreSQL",
+    "Docker"
+   ]
+  },
+  {
+   "id": "J2",
+   "scenario": "frontend React",
+   "title": "[FICTICIO] Estagio em Desenvolvimento Frontend com React",
+   "description": "Vaga ficticia: construir interfaces web responsivas e acessiveis com React e TypeScript, integrando com APIs REST.",
+   "area": "FRONTEND",
+   "location": "Recife",
+   "workModel": "REMOTE",
+   "level": "INTERNSHIP",
+   "requiredSkills": [
+    "JavaScript",
+    "React"
+   ],
+   "desiredSkills": [
+    "TypeScript",
+    "CSS"
+   ]
+  },
+  {
+   "id": "J3",
+   "scenario": "análise de dados",
+   "title": "[FICTICIO] Estagio em Analise de Dados",
+   "description": "Vaga ficticia: preparar bases de dados com Python e SQL, produzir paineis de indicadores e apoiar decisoes de negocio.",
+   "area": "DATA",
+   "location": "Recife",
+   "workModel": "HYBRID",
+   "level": "INTERNSHIP",
+   "requiredSkills": [
+    "SQL",
+    "Python"
+   ],
+   "desiredSkills": [
+    "Pandas",
+    "Power BI"
+   ]
+  },
+  {
+   "id": "J4",
+   "scenario": "full stack",
+   "title": "[FICTICIO] Desenvolvedor Full Stack Junior",
+   "description": "Vaga ficticia: atuar no frontend com React e no backend com Node.js, incluindo modelagem em banco de dados relacional.",
+   "area": "FULLSTACK",
+   "location": "Recife",
+   "workModel": "HYBRID",
+   "level": "JUNIOR",
+   "requiredSkills": [
+    "JavaScript",
+    "React",
+    "Node.js"
+   ],
+   "desiredSkills": [
+    "PostgreSQL",
+    "Docker"
+   ]
+  },
+  {
+   "id": "J5",
+   "scenario": "suporte e redes",
+   "title": "[FICTICIO] Estagio em Suporte Tecnico e Redes",
+   "description": "Vaga ficticia: atendimento a usuarios, manutencao de computadores, configuracao de redes locais e administracao basica de servidores Linux.",
+   "area": "SUPPORT",
+   "location": "Garanhuns",
+   "workModel": "ON_SITE",
+   "level": "INTERNSHIP",
+   "requiredSkills": [
+    "Linux",
+    "Redes de Computadores"
+   ],
+   "desiredSkills": [
+    "Git"
+   ]
+  }
+ ],
+ "labels": {
+  "rater_a": {
+   "S1": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S2": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S3": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S4": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   }
+  },
+  "rater_b": {
+   "S1": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S2": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S3": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   },
+   "S4": {
+    "J1": null,
+    "J2": null,
+    "J3": null,
+    "J4": null,
+    "J5": null
+   }
+  },
+  "adjudicated": {}
+ }
+}
