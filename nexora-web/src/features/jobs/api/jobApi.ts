@@ -1,11 +1,16 @@
 import { http } from '@/shared/api/http'
 import type { Page } from '@/features/students/types'
-import { parseMoney } from '../shiftStipend'
+import { parseMoney, parseMonths } from '../shiftStipend'
 import type { JobMatch, Job, JobFilters, RecommendedJob } from '../types'
 
 /** Texto da URL → número para a API; vazio ou inválido não filtra. */
 const moneyParam = (text: string) => {
   const value = parseMoney(text)
+  return value == null || Number.isNaN(value) ? undefined : value
+}
+
+const monthsParam = (text: string) => {
+  const value = parseMonths(text)
   return value == null || Number.isNaN(value) ? undefined : value
 }
 
@@ -22,6 +27,7 @@ export const jobApi = {
           skillId: filters.skillId || undefined,
           shift: filters.shift || undefined,
           minSalary: moneyParam(filters.minSalary),
+          maxDurationMonths: monthsParam(filters.maxDuration),
           page,
           size,
         },

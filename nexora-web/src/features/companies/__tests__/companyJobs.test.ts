@@ -138,13 +138,15 @@ describe('company jobs list', () => {
   })
 
   it('shows shift and stipend on each job, with "Não informado" and "A combinar" when absent', async () => {
-    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([{ ...job('j1', 'Com dados'), shift: 'MORNING', salaryMin: 1000, salaryMax: 1500 }, job('j2', 'Sem dados')]) as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([{ ...job('j1', 'Com dados'), shift: 'MORNING', salaryMin: 1000, salaryMax: 1500, durationMonths: 6 }, job('j2', 'Sem dados')]) as never)
     const { wrapper } = await mountAt('/empresa/vagas', 'COMPANY')
     const cards = wrapper.findAll('article')
     expect(cards[0]!.text()).toContain('Turno: Manhã')
     expect(cards[0]!.text()).toContain('R$ 1.000,00 a R$ 1.500,00')
     expect(cards[1]!.text()).toContain('Turno: Não informado')
     expect(cards[1]!.text()).toContain('Bolsa: A combinar')
+    expect(cards[0]!.text()).toContain('Duração: 6 meses')
+    expect(cards[1]!.text()).toContain('Duração: Não informada')
   })
 
   it('the status filter really filters through the API and the URL', async () => {
@@ -280,9 +282,10 @@ describe('job form', () => {
     await wrapper.get('select[name="shift"]').setValue('MORNING')
     await wrapper.get('input[name="salaryMin"]').setValue('1000,50')
     await wrapper.get('input[name="salaryMax"]').setValue('1500')
+    await wrapper.get('input[name="durationMonths"]').setValue('6')
     await wrapper.get('form').trigger('submit')
     await settle()
-    expect(jobManagementApi.create).toHaveBeenCalledWith(expect.objectContaining({ shift: 'MORNING', salaryMin: 1000.5, salaryMax: 1500 }))
+    expect(jobManagementApi.create).toHaveBeenCalledWith(expect.objectContaining({ shift: 'MORNING', salaryMin: 1000.5, salaryMax: 1500, durationMonths: 6 }))
   })
 
   it('validates the stipend before sending: invalid text and an inverted range', async () => {
@@ -299,6 +302,29 @@ describe('job form', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('A bolsa mínima não pode ser maior que a máxima.')
     expect(jobManagementApi.create).not.toHaveBeenCalled()
+  })
+
+  it('validates the duration before sending', async () => {
+    const { wrapper } = await mountAt('/empresa/vagas/nova', 'COMPANY')
+    await fillBasics(wrapper)
+    await box(wrapper, 0, 'Java').setValue(true)
+    await wrapper.get('input[name="durationMonths"]').setValue('100')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Informe a duração em meses, de 1 a 60.')
+    expect(jobManagementApi.create).not.toHaveBeenCalled()
+  })
+
+  it('prefills the duration when editing and omits it once cleared', async () => {
+    vi.mocked(jobManagementApi.get).mockResolvedValue({ ...job('j1', 'Estágio Backend'), durationMonths: 12 } as never)
+    vi.mocked(jobManagementApi.update).mockResolvedValue(job('j1', 'Estágio Backend') as never)
+    vi.mocked(jobManagementApi.listMine).mockResolvedValue(page([]) as never)
+    const { wrapper } = await mountAt('/empresa/vagas/j1/editar', 'COMPANY')
+    expect((wrapper.get('input[name="durationMonths"]').element as HTMLInputElement).value).toBe('12')
+    await wrapper.get('input[name="durationMonths"]').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(vi.mocked(jobManagementApi.update).mock.calls[0]![1]).not.toHaveProperty('durationMonths')
   })
 
   it('prefills shift and stipend when editing and omits them from the PUT once cleared', async () => {

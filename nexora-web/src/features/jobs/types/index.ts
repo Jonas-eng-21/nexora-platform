@@ -23,6 +23,7 @@ export interface Job {
   shift: JobShift | null
   salaryMin: number | null
   salaryMax: number | null
+  durationMonths: number | null
 }
 
 export interface RecommendedJob {
@@ -47,4 +48,6 @@ export interface JobFilters {
   shift: string
   /** Bolsa mínima em reais, como texto normalizado (ex.: "1500.5"); vazio = sem filtro. */
   minSalary: string
+  /** Duração máxima em meses, texto normalizado (ex.: "6"); vazio = sem filtro. */
+  maxDuration: string
 }

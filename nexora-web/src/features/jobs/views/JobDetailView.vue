@@ -50,7 +50,7 @@ async function applied() {
             {{ WORK_MODEL_LABEL[job.data.value.workModel] }} · {{ job.data.value.location }} · {{ JOB_LEVEL_LABEL[job.data.value.level] }} ·
             {{ areaLabel(job.data.value.area) }} · publicada em {{ formatDate(job.data.value.createdAt) }}
           </p>
-          <JobShiftStipend :shift="job.data.value.shift" :salary-min="job.data.value.salaryMin" :salary-max="job.data.value.salaryMax" />
+          <JobShiftStipend :shift="job.data.value.shift" :salary-min="job.data.value.salaryMin" :salary-max="job.data.value.salaryMax" :duration-months="job.data.value.durationMonths" />
         </header>
 
         <SectionCard title="Sobre a vaga">

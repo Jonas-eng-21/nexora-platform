@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JOB_SHIFT_OPTIONS, formatStipend, parseMoney, shiftLabel } from '../shiftStipend'
+import { JOB_SHIFT_OPTIONS, formatDuration, formatStipend, parseMoney, parseMonths, shiftLabel } from '../shiftStipend'
 
 describe('formatStipend', () => {
   it('shows a range, a floor, a ceiling and "A combinar" when nothing is stated', () => {
@@ -32,5 +32,23 @@ describe('parseMoney', () => {
     expect(parseMoney('')).toBeNull()
     expect(parseMoney('   ')).toBeNull()
     for (const bad of ['abc', '-5', '10,123', '1.500,00', '123456789', '1,2,3']) expect(Number.isNaN(parseMoney(bad))).toBe(true)
+  })
+})
+
+describe('formatDuration', () => {
+  it('says months in the singular and plural, and "Não informada" when absent', () => {
+    expect(formatDuration(1)).toBe('1 mês')
+    expect(formatDuration(6)).toBe('6 meses')
+    expect(formatDuration(null)).toBe('Não informada')
+    expect(formatDuration(undefined)).toBe('Não informada')
+  })
+})
+
+describe('parseMonths', () => {
+  it('accepts whole months from 1 to 60, null for blank and NaN for anything else', () => {
+    expect(parseMonths('6')).toBe(6)
+    expect(parseMonths(' 60 ')).toBe(60)
+    expect(parseMonths('')).toBeNull()
+    for (const bad of ['0', '61', '-1', '6,5', 'seis', '1e2']) expect(Number.isNaN(parseMonths(bad))).toBe(true)
   })
 })

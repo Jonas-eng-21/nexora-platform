@@ -20,7 +20,7 @@ const { label: areaLabel } = useAreas()
         </component>
         <p class="text-muted">{{ job.companyName }}</p>
         <p class="text-sm text-muted">{{ areaLabel(job.area) }} · {{ job.location }} · {{ WORK_MODEL_LABEL[job.workModel] }} · {{ JOB_LEVEL_LABEL[job.level] }}</p>
-        <JobShiftStipend :shift="job.shift" :salary-min="job.salaryMin" :salary-max="job.salaryMax" />
+        <JobShiftStipend :shift="job.shift" :salary-min="job.salaryMin" :salary-max="job.salaryMax" :duration-months="job.durationMonths" />
       </div>
       <div v-if="showMatch" class="shrink-0 sm:w-52"><MatchScore :match="match" /></div>
     </div>

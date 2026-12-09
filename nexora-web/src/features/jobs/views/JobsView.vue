@@ -13,7 +13,7 @@ import { useAreas } from '@/features/students/composables/useAreas'
 import { studentApi } from '@/features/students/api/studentApi'
 import { useMatchingSignals } from '@/features/students/composables/useMatchingSignals'
 import { JOB_LEVEL_OPTIONS, WORK_MODEL_OPTIONS } from '@/features/students/labels'
-import { JOB_SHIFT_OPTIONS, parseMoney } from '../shiftStipend'
+import { DURATION_ERROR, JOB_SHIFT_OPTIONS, parseMoney, parseMonths } from '../shiftStipend'
 import { jobApi } from '../api/jobApi'
 import JobCard from '../components/JobCard.vue'
 import type { Job, JobFilters, RecommendedJob } from '../types'
@@ -28,9 +28,10 @@ const { lacksData } = useMatchingSignals()
 const q = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
 const view = computed(() => (q('visao') === 'todas' ? 'todas' : 'recomendadas'))
 const page = computed(() => Math.max(0, Number.parseInt(q('pagina'), 10) || 0))
-const filters = computed<JobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local'), skillId: q('competencia'), shift: q('turno'), minSalary: q('bolsaMin') }))
-const draft = reactive<JobFilters>({ search: '', area: '', workModel: '', level: '', location: '', skillId: '', shift: '', minSalary: '' })
+const filters = computed<JobFilters>(() => ({ search: q('busca'), area: q('area'), workModel: q('modelo'), level: q('nivel'), location: q('local'), skillId: q('competencia'), shift: q('turno'), minSalary: q('bolsaMin'), maxDuration: q('duracaoMax') }))
+const draft = reactive<JobFilters>({ search: '', area: '', workModel: '', level: '', location: '', skillId: '', shift: '', minSalary: '', maxDuration: '' })
 const minSalaryError = ref('')
+const durationError = ref('')
 const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
 
 // O catálogo de competências só é lido quando o formulário de filtros aparece (visão "Todas as vagas").
@@ -56,6 +57,7 @@ watch(
     if (path === null) return
     Object.assign(draft, filters.value)
     minSalaryError.value = ''
+    durationError.value = ''
     void list.load()
   },
   { immediate: true },
@@ -71,7 +73,9 @@ const setView = (visao: 'recomendadas' | 'todas') => go({ visao })
 const applyFilters = () => {
   const minSalary = parseMoney(draft.minSalary)
   minSalaryError.value = Number.isNaN(minSalary) ? 'Informe um valor válido, como 1500 ou 1500,50.' : ''
-  if (minSalaryError.value) return
+  const maxDuration = parseMonths(draft.maxDuration)
+  durationError.value = Number.isNaN(maxDuration) ? DURATION_ERROR : ''
+  if (minSalaryError.value || durationError.value) return
   const query: Record<string, string> = { visao: 'todas' }
   if (draft.search.trim()) query.busca = draft.search.trim()
   if (draft.area) query.area = draft.area
@@ -81,6 +85,7 @@ const applyFilters = () => {
   if (draft.skillId) query.competencia = draft.skillId
   if (draft.shift) query.turno = draft.shift
   if (minSalary != null) query.bolsaMin = String(minSalary)
+  if (maxDuration != null) query.duracaoMax = String(maxDuration)
   return go(query)
 }
 const clearFilters = () => go({ visao: 'todas' })
@@ -106,6 +111,7 @@ const setPage = (p: number) => router.push({ name: 'student-jobs', query: { ...r
         <SelectField v-model="draft.skillId" label="Competência" name="competencia" :show-optional="false" placeholder="Todas" :options="skillOptions" />
         <SelectField v-model="draft.shift" label="Turno" name="turno" :show-optional="false" placeholder="Todos" :options="JOB_SHIFT_OPTIONS" />
         <TextField v-model="draft.minSalary" label="Bolsa a partir de (R$)" name="bolsaMin" inputmode="decimal" autocomplete="off" :show-optional="false" :error="minSalaryError" />
+        <TextField v-model="draft.maxDuration" label="Duração máxima (meses)" name="duracaoMax" inputmode="numeric" autocomplete="off" :show-optional="false" :error="durationError" />
       </div>
       <p class="text-sm text-muted">Vagas sem esse dado não aparecem quando o filtro está ativo.</p>
       <div class="flex flex-wrap gap-2">

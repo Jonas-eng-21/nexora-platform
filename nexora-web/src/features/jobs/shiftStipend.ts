@@ -23,3 +23,18 @@ export function parseMoney(text: string): number | null {
   if (!/^\d{1,8}([.,]\d{1,2})?$/.test(value)) return Number.NaN
   return Number(value.replace(',', '.'))
 }
+
+export const MAX_DURATION_MONTHS = 60
+export const DURATION_ERROR = `Informe a duração em meses, de 1 a ${MAX_DURATION_MONTHS}.`
+
+export const formatDuration = (months: number | null | undefined) =>
+  months == null ? 'Não informada' : months === 1 ? '1 mês' : `${months} meses`
+
+/** Meses inteiros digitados, de 1 a 60 (como o backend). Vazio → null; inválido → NaN. */
+export function parseMonths(text: string): number | null {
+  const value = text.trim()
+  if (!value) return null
+  if (!/^\d{1,2}$/.test(value)) return Number.NaN
+  const months = Number(value)
+  return months >= 1 && months <= MAX_DURATION_MONTHS ? months : Number.NaN
+}

@@ -57,7 +57,7 @@ async function remove() {
       <div class="min-w-0">
         <h2 class="text-lg font-semibold">{{ current.title }}</h2>
         <p class="text-sm text-muted">{{ areaLabel(current.area) }} · {{ current.location || 'Localização não informada' }} · {{ WORK_MODEL_LABEL[current.workModel] }} · {{ JOB_LEVEL_LABEL[current.level] }}</p>
-        <JobShiftStipend :shift="current.shift" :salary-min="current.salaryMin" :salary-max="current.salaryMax" />
+        <JobShiftStipend :shift="current.shift" :salary-min="current.salaryMin" :salary-max="current.salaryMax" :duration-months="current.durationMonths" />
         <p class="text-sm text-muted">Publicada em {{ formatDate(current.createdAt) }}</p>
       </div>
       <StatusBadge :tone="current.status === 'OPEN' ? 'success' : 'neutral'">{{ current.status === 'OPEN' ? 'Aberta' : 'Encerrada' }}</StatusBadge>

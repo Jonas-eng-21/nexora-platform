@@ -45,9 +45,9 @@ describe('request mapping', () => {
   it('loads an existing job into the form', () => {
     const job = {
       id: 'j1', companyId: 'c', companyName: 'ACME', title: 'T', description: 'D', area: 'DATA', location: 'Recife', workModel: 'REMOTE', level: 'JUNIOR',
-      status: 'CLOSED', requiredSkills: [skill('a', 'SQL')], desiredSkills: [], createdAt: '', updatedAt: '', shift: 'EVENING', salaryMin: 1000.5, salaryMax: null,
+      status: 'CLOSED', requiredSkills: [skill('a', 'SQL')], desiredSkills: [], createdAt: '', updatedAt: '', shift: 'EVENING', salaryMin: 1000.5, salaryMax: null, durationMonths: 6,
     } as Job
-    expect(jobToForm(job)).toMatchObject({ title: 'T', area: 'DATA', workModel: 'REMOTE', level: 'JUNIOR', location: 'Recife', shift: 'EVENING', salaryMin: '1000,5', salaryMax: '', required: [skill('a', 'SQL')], desired: [] })
+    expect(jobToForm(job)).toMatchObject({ title: 'T', area: 'DATA', workModel: 'REMOTE', level: 'JUNIOR', location: 'Recife', shift: 'EVENING', salaryMin: '1000,5', salaryMax: '', durationMonths: '6', required: [skill('a', 'SQL')], desired: [] })
   })
 
   it('sends shift and stipend only when valid and filled', () => {
@@ -63,5 +63,13 @@ describe('request mapping', () => {
     expect(validateJobForm({ ...valid(), salaryMax: '10,123' }).salaryMax).toContain('valor válido')
     expect(validateJobForm({ ...valid(), salaryMin: '2000', salaryMax: '1000' }).salaryMax).toContain('não pode ser maior')
     expect(validateJobForm({ ...valid(), salaryMin: '1000', salaryMax: '1000' })).toEqual({})
+  })
+
+  it('sends the duration as a number only when valid and filled, and validates it', () => {
+    expect(formToJobRequest({ ...valid(), durationMonths: '6' })).toMatchObject({ durationMonths: 6 })
+    expect('durationMonths' in formToJobRequest(valid())).toBe(false)
+    expect(validateJobForm({ ...valid(), durationMonths: '0' }).durationMonths).toContain('1 a 60')
+    expect(validateJobForm({ ...valid(), durationMonths: '6,5' }).durationMonths).toContain('1 a 60')
+    expect(validateJobForm({ ...valid(), durationMonths: '12' })).toEqual({})
   })
 })

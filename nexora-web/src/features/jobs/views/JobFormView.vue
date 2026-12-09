@@ -81,6 +81,7 @@ async function save() {
               <TextField v-model="form.location" label="Localização" name="location" hint="Cidade e estado, como Garanhuns - PE." :maxlength="150" :error="fieldErrors.location" />
               <SelectField v-model="form.shift" label="Turno" name="shift" placeholder="Não informado" :options="JOB_SHIFT_OPTIONS" />
               <TextField v-model="form.salaryMin" label="Bolsa ou salário mínimo (R$)" name="salaryMin" inputmode="decimal" hint="Opcional. Sem valor, a vaga aparece como “A combinar”." :error="fieldErrors.salaryMin" />
+              <TextField v-model="form.durationMonths" label="Duração (meses)" name="durationMonths" inputmode="numeric" hint="Opcional. De 1 a 60 meses." :error="fieldErrors.durationMonths" />
               <TextField v-model="form.salaryMax" label="Bolsa ou salário máximo (R$)" name="salaryMax" inputmode="decimal" hint="Opcional. Informe só um valor se não houver faixa." :error="fieldErrors.salaryMax" />
             </div>
           </div>
