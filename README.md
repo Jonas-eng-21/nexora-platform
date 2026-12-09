@@ -238,7 +238,8 @@ scripts/prod/dcp.sh up -d --build     # equivale a docker compose -p nexora-prod
   `Referrer-Policy`, `Permissions-Policy`, COOP/CORP.
 - **Limite de tentativas:** login e cadastro (`/api/v1/auth/`) têm `limit_req` no Nginx, por IP (20/min + rajada de 20,
   `AUTH_RATE_LIMIT`), com 429 `TOO_MANY_REQUESTS` em JSON e `Retry-After`. Estado em memória (instância única). Atrás de NAT o
-  IP é compartilhado.
+  IP é compartilhado. O catálogo público (`/api/v1/public/`) tem zona própria: 240/min + rajada de 60 por IP
+  (`PUBLIC_RATE_LIMIT`), com o mesmo 429 JSON; não consome a cota de login.
 - **Upload:** 5 MiB por PDF no frontend, Spring (`max-file-size`) e serviço; o Nginx corta em 6 MiB de corpo
   (`client_max_body_size`) com 413 JSON. PDFs ficam no volume `resumes_data` (só o backend o monta; sem rota pública).
 - **Healthchecks:** PostgreSQL (`pg_isready`), backend (`/actuator/health/readiness` na porta interna 8081, sem
