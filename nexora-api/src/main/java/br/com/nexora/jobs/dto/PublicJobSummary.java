@@ -21,7 +21,7 @@ import br.com.nexora.skills.entity.Skill;
  */
 public record PublicJobSummary(UUID id, String title, String companyName, String excerpt, ProfessionalArea area,
 		String location, WorkModel workModel, JobLevel level, List<String> requiredSkills, Instant createdAt,
-		JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax) {
+		JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax, Integer durationMonths) {
 
 	private static final int EXCERPT_LENGTH = 200;
 
@@ -29,7 +29,7 @@ public record PublicJobSummary(UUID id, String title, String companyName, String
 		return new PublicJobSummary(job.getId(), job.getTitle(), job.getCompany().getName(),
 				excerpt(job.getDescription()), job.getArea(), job.getLocation(), job.getWorkModel(), job.getLevel(),
 				skillNames(job, SkillRequirement.REQUIRED), job.getCreatedAt(), job.getShift(), job.getSalaryMin(),
-				job.getSalaryMax());
+				job.getSalaryMax(), job.getDurationMonths());
 	}
 
 	static List<String> skillNames(Job job, SkillRequirement requirement) {

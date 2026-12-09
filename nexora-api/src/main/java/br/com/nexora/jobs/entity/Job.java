@@ -8,7 +8,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import br.com.nexora.companies.entity.Company;
 import br.com.nexora.shared.domain.ProfessionalArea;
@@ -83,6 +85,11 @@ public class Job {
 	@Column(name = "salary_max", precision = 10, scale = 2)
 	private BigDecimal salaryMax;
 
+	/** Duração em meses (V24), opcional e informativa: não entra no matching. */
+	@JdbcTypeCode(SqlTypes.SMALLINT)
+	@Column(name = "duration_months")
+	private Integer durationMonths;
+
 	@ElementCollection
 	@CollectionTable(name = "job_skills", joinColumns = @JoinColumn(name = "job_id"))
 	private Set<JobSkill> skills = new HashSet<>();
@@ -107,7 +114,7 @@ public class Job {
 
 	/** Substituição integral dos dados descritivos: campo opcional ausente ou em branco é gravado como nulo. */
 	public void updateDetails(String title, String description, ProfessionalArea area, String location, WorkModel workModel,
-			JobLevel level, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax) {
+			JobLevel level, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax, Integer durationMonths) {
 		this.title = title.strip();
 		this.description = description.strip();
 		this.area = area;
@@ -117,6 +124,7 @@ public class Job {
 		this.shift = shift;
 		this.salaryMin = salaryMin;
 		this.salaryMax = salaryMax;
+		this.durationMonths = durationMonths;
 	}
 
 	public void changeStatus(JobStatus status) {

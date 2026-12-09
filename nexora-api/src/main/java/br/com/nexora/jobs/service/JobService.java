@@ -60,13 +60,13 @@ public class JobService {
 	/** Lista apenas vagas OPEN, não excluídas e pertencentes a empresas com conta ACTIVE. */
 	@Transactional(readOnly = true)
 	public Page<JobResponse> searchOpen(String search, ProfessionalArea area, String location, WorkModel workModel,
-			JobLevel level, JobShift shift, BigDecimal minSalary, UUID skillId, Pageable pageable) {
+			JobLevel level, JobShift shift, BigDecimal minSalary, Integer maxDuration, UUID skillId, Pageable pageable) {
 		String normSearch = normalizeFilter(search);
 		String normLocation = normalizeFilter(location);
 		Page<Job> page = skillId == null
-				? jobRepository.searchOpen(normSearch, area, normLocation, workModel, level, shift, minSalary, pageable)
+				? jobRepository.searchOpen(normSearch, area, normLocation, workModel, level, shift, minSalary, maxDuration, pageable)
 				: jobRepository.searchOpenBySkill(normSearch, area, normLocation, workModel, level, shift, minSalary,
-						skillId, pageable);
+						maxDuration, skillId, pageable);
 		return page.map(JobResponse::from);
 	}
 
@@ -214,7 +214,8 @@ public class JobService {
 					"A bolsa mínima não pode ser maior que a máxima.");
 		}
 		job.updateDetails(request.title(), request.description(), request.area(), request.location(),
-				request.workModel(), request.level(), request.shift(), request.salaryMin(), request.salaryMax());
+				request.workModel(), request.level(), request.shift(), request.salaryMin(), request.salaryMax(),
+				request.durationMonths() == null ? null : request.durationMonths().intValueExact());
 		job.replaceSkills(resolveSkills(request.requiredSkillIds(), request.desiredSkillIds()));
 	}
 

@@ -50,7 +50,8 @@ public class JobController {
 	@Operation(summary = "Pesquisar vagas abertas de empresas ativas",
 			description = "Oculta vagas encerradas, excluídas logicamente ou de empresas suspensas. "
 					+ "Permite filtrar por termo livre (search), área, localização, modelo de trabalho, nível, turno, bolsa mínima (minSalary: vagas cuja maior bolsa informada é ao menos "
-					+ "esse valor; vagas sem bolsa informada ficam de fora) e competência.")
+					+ "esse valor; vagas sem bolsa informada ficam de fora), duração máxima em meses (maxDurationMonths; vagas "
+					+ "sem duração informada ficam de fora) e competência.")
 	public PageResponse<JobResponse> searchOpen(
 			@RequestParam(required = false) String search,
 			@RequestParam(required = false) ProfessionalArea area,
@@ -59,11 +60,12 @@ public class JobController {
 			@RequestParam(required = false) JobLevel level,
 			@RequestParam(required = false) JobShift shift,
 			@RequestParam(required = false) BigDecimal minSalary,
+			@RequestParam(required = false) Integer maxDurationMonths,
 			@RequestParam(required = false) UUID skillId,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return PageResponse.from(
-				jobService.searchOpen(search, area, location, workModel, level, shift, minSalary, skillId,
+				jobService.searchOpen(search, area, location, workModel, level, shift, minSalary, maxDurationMonths, skillId,
 						PageResponse.pageable(page, size, NEWEST_FIRST)),
 				response -> response);
 	}

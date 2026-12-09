@@ -34,9 +34,9 @@ public class PublicJobService {
 
 	@Transactional(readOnly = true)
 	public Page<PublicJobSummary> search(String search, ProfessionalArea area, String location, WorkModel workModel,
-			JobLevel level, JobShift shift, BigDecimal minSalary, Pageable pageable) {
+			JobLevel level, JobShift shift, BigDecimal minSalary, Integer maxDuration, Pageable pageable) {
 		return jobRepository
-				.searchOpen(literal(search), area, literal(location), workModel, level, shift, minSalary, pageable)
+				.searchOpen(literal(search), area, literal(location), workModel, level, shift, minSalary, maxDuration, pageable)
 				.map(PublicJobSummary::from);
 	}
 

@@ -52,10 +52,11 @@ public class PublicJobController {
 			@RequestParam(required = false) JobLevel level,
 			@RequestParam(required = false) JobShift shift,
 			@RequestParam(required = false) BigDecimal minSalary,
+			@RequestParam(required = false) Integer maxDurationMonths,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size) {
 		return PageResponse.from(
-				publicJobService.search(search, area, location, workModel, level, shift, minSalary,
+				publicJobService.search(search, area, location, workModel, level, shift, minSalary, maxDurationMonths,
 						PageResponse.pageable(page, size, MAX_PAGE_SIZE, NEWEST_FIRST)),
 				summary -> summary);
 	}

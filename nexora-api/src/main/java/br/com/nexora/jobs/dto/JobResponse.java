@@ -21,13 +21,15 @@ import br.com.nexora.skills.entity.Skill;
 public record JobResponse(UUID id, UUID companyId, String companyName, String title, String description,
 		ProfessionalArea area, String location, WorkModel workModel, JobLevel level, JobStatus status,
 		List<SkillResponse> requiredSkills, List<SkillResponse> desiredSkills, Instant createdAt,
-		Instant updatedAt, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax) {
+		Instant updatedAt, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax,
+		Integer durationMonths) {
 
 	public static JobResponse from(Job job) {
 		return new JobResponse(job.getId(), job.getCompany().getId(), job.getCompany().getName(), job.getTitle(),
 				job.getDescription(), job.getArea(), job.getLocation(), job.getWorkModel(), job.getLevel(),
 				job.getStatus(), skills(job, SkillRequirement.REQUIRED), skills(job, SkillRequirement.DESIRED),
-				job.getCreatedAt(), job.getUpdatedAt(), job.getShift(), job.getSalaryMin(), job.getSalaryMax());
+				job.getCreatedAt(), job.getUpdatedAt(), job.getShift(), job.getSalaryMin(), job.getSalaryMax(),
+				job.getDurationMonths());
 	}
 
 	private static List<SkillResponse> skills(Job job, SkillRequirement requirement) {

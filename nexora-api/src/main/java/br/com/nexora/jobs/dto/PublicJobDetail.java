@@ -16,7 +16,8 @@ import br.com.nexora.shared.domain.WorkModel;
 /** Detalhe público de uma vaga aberta, com os dados públicos da empresa e sem nenhum identificador interno dela. */
 public record PublicJobDetail(UUID id, String title, String description, ProfessionalArea area, String location,
 		WorkModel workModel, JobLevel level, List<String> requiredSkills, List<String> desiredSkills,
-		Instant createdAt, PublicCompany company, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax) {
+		Instant createdAt, PublicCompany company, JobShift shift, BigDecimal salaryMin, BigDecimal salaryMax,
+		Integer durationMonths) {
 
 	public record PublicCompany(String name, String sector, String description, String location) {
 
@@ -31,6 +32,7 @@ public record PublicJobDetail(UUID id, String title, String description, Profess
 				job.getLocation(), job.getWorkModel(), job.getLevel(),
 				PublicJobSummary.skillNames(job, SkillRequirement.REQUIRED),
 				PublicJobSummary.skillNames(job, SkillRequirement.DESIRED), job.getCreatedAt(),
-				PublicCompany.from(job.getCompany()), job.getShift(), job.getSalaryMin(), job.getSalaryMax());
+				PublicCompany.from(job.getCompany()), job.getShift(), job.getSalaryMin(), job.getSalaryMax(),
+				job.getDurationMonths());
 	}
 }

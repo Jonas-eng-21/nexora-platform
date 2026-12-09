@@ -88,10 +88,11 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
 			  AND (:level IS NULL OR j.level = :level)
 			  AND (:shift IS NULL OR j.shift = :shift)
 			  AND (:minSalary IS NULL OR COALESCE(j.salaryMax, j.salaryMin) >= :minSalary)
+			  AND (:maxDuration IS NULL OR j.durationMonths <= :maxDuration)
 			""")
 	Page<Job> searchOpen(@Param("search") String search, @Param("area") ProfessionalArea area,
 			@Param("location") String location, @Param("workModel") WorkModel workModel,
-			@Param("level") JobLevel level, @Param("shift") JobShift shift, @Param("minSalary") BigDecimal minSalary,
+			@Param("level") JobLevel level, @Param("shift") JobShift shift, @Param("minSalary") BigDecimal minSalary, @Param("maxDuration") Integer maxDuration,
 			Pageable pageable);
 
 	@Query("""
@@ -112,10 +113,11 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
 			  AND (:level IS NULL OR j.level = :level)
 			  AND (:shift IS NULL OR j.shift = :shift)
 			  AND (:minSalary IS NULL OR COALESCE(j.salaryMax, j.salaryMin) >= :minSalary)
+			  AND (:maxDuration IS NULL OR j.durationMonths <= :maxDuration)
 			  AND EXISTS (SELECT 1 FROM j.skills js WHERE js.skill.id = :skillId)
 			""")
 	Page<Job> searchOpenBySkill(@Param("search") String search, @Param("area") ProfessionalArea area,
 			@Param("location") String location, @Param("workModel") WorkModel workModel,
-			@Param("level") JobLevel level, @Param("shift") JobShift shift, @Param("minSalary") BigDecimal minSalary,
+			@Param("level") JobLevel level, @Param("shift") JobShift shift, @Param("minSalary") BigDecimal minSalary, @Param("maxDuration") Integer maxDuration,
 			@Param("skillId") UUID skillId, Pageable pageable);
 }

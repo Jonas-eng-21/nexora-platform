@@ -12,6 +12,8 @@ import br.com.nexora.shared.domain.WorkModel;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -32,6 +34,9 @@ public record CreateJobRequest(
 		@DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal salaryMin,
 		@Schema(description = "Bolsa/salário máximo em reais (opcional); não pode ser menor que o mínimo.")
 		@DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal salaryMax,
+		@Schema(description = "Duração em meses (opcional), de 1 a 60. Informativa: não entra no cálculo de compatibilidade.")
+		// BigDecimal só para o Jackson não truncar 6.5 para 6 em silêncio: @Digits(fraction = 0) recusa fração.
+		@Min(1) @Max(60) @Digits(integer = 2, fraction = 0) BigDecimal durationMonths,
 		@Schema(description = "IDs do catálogo de competências. Ao menos uma.")
 		@NotEmpty @Size(max = 30) Set<@NotNull UUID> requiredSkillIds,
 		@Schema(description = "IDs do catálogo de competências. Não podem repetir as obrigatórias.")
