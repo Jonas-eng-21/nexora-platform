@@ -16,6 +16,7 @@ export interface PublicJobSummary {
   shift: JobShift | null
   salaryMin: number | null
   salaryMax: number | null
+  durationMonths: number | null
 }
 
 export interface PublicCompany {
@@ -41,6 +42,7 @@ export interface PublicJobDetail {
   shift: JobShift | null
   salaryMin: number | null
   salaryMax: number | null
+  durationMonths: number | null
 }
 
 export interface PublicJobFilters {
@@ -52,6 +54,8 @@ export interface PublicJobFilters {
   shift: string
   /** Bolsa mínima em reais, como texto normalizado; vazio = sem filtro. */
   minSalary: string
+  /** Duração máxima em meses, texto normalizado; vazio = sem filtro. */
+  maxDuration: string
 }
 
 export type PublicAreaOption = AreaOption

@@ -53,7 +53,7 @@ watch(
               <span v-if="job.data.value.location">{{ job.data.value.location }} · </span>{{ WORK_MODEL_LABEL[job.data.value.workModel] }} · {{ JOB_LEVEL_LABEL[job.data.value.level] }} ·
               {{ areaLabel(job.data.value.area) }} · publicada em {{ formatDate(job.data.value.createdAt) }}
             </p>
-            <JobShiftStipend :shift="job.data.value.shift" :salary-min="job.data.value.salaryMin" :salary-max="job.data.value.salaryMax" />
+            <JobShiftStipend :shift="job.data.value.shift" :salary-min="job.data.value.salaryMin" :salary-max="job.data.value.salaryMax" :duration-months="job.data.value.durationMonths" />
             <p class="text-sm text-muted">Projeto acadêmico: esta vaga é demonstrativa e não representa uma oportunidade real de contratação.</p>
           </header>
 

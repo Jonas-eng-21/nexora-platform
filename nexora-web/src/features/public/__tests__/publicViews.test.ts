@@ -61,7 +61,7 @@ describe('public catalog (/vagas)', () => {
 
   it('reads filters and page from the URL and sends them to the public API', async () => {
     await mountVisitor('/vagas?busca=vue&area=FRONTEND&modelo=REMOTE&nivel=JUNIOR&local=Garanhuns&pagina=1')
-    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'vue', area: 'FRONTEND', workModel: 'REMOTE', level: 'JUNIOR', location: 'Garanhuns', shift: '', minSalary: '' }, 1)
+    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'vue', area: 'FRONTEND', workModel: 'REMOTE', level: 'JUNIOR', location: 'Garanhuns', shift: '', minSalary: '', maxDuration: '' }, 1)
   })
 
   it('applies the search term to the URL and reloads, keeping the other filters', async () => {
@@ -103,6 +103,28 @@ describe('public catalog (/vagas)', () => {
     expect(cards[1]!.text()).toContain('Bolsa: A combinar')
   })
 
+  it('applies the maximum duration from the panel and refuses an invalid value', async () => {
+    const { wrapper, router } = await mountVisitor('/vagas')
+    await wrapper.get('input[name="duracaoMax"]').setValue('abc')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('Informe a duração em meses, de 1 a 60.')
+    expect(router.currentRoute.value.query).toEqual({})
+    await wrapper.get('input[name="duracaoMax"]').setValue('6')
+    await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ duracaoMax: '6' })
+    expect(publicJobApi.search).toHaveBeenLastCalledWith(expect.objectContaining({ maxDuration: '6' }), 0)
+  })
+
+  it('shows the duration on the public cards, or "Não informada"', async () => {
+    vi.mocked(publicJobApi.search).mockResolvedValue(page([job('j1', 'Com duração', { durationMonths: 3 }), job('j2', 'Sem duração')]) as never)
+    const { wrapper } = await mountVisitor('/vagas')
+    const cards = wrapper.findAll('article')
+    expect(cards[0]!.text()).toContain('Duração: 3 meses')
+    expect(cards[1]!.text()).toContain('Duração: Não informada')
+  })
+
   it('applies the panel filters and keeps the search term', async () => {
     const { wrapper, router } = await mountVisitor('/vagas?busca=java')
     await wrapper.get('select[name="area"]').setValue('BACKEND')
@@ -112,7 +134,7 @@ describe('public catalog (/vagas)', () => {
     await wrapper.get('form[aria-label="Filtros de vagas"]').trigger('submit')
     await settle()
     expect(router.currentRoute.value.query).toEqual({ busca: 'java', area: 'BACKEND', modelo: 'REMOTE', nivel: 'INTERNSHIP', local: 'Recife' })
-    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: 'INTERNSHIP', location: 'Recife', shift: '', minSalary: '' }, 0)
+    expect(publicJobApi.search).toHaveBeenLastCalledWith({ search: 'java', area: 'BACKEND', workModel: 'REMOTE', level: 'INTERNSHIP', location: 'Recife', shift: '', minSalary: '', maxDuration: '' }, 0)
   })
 
   it('clears search and filters', async () => {
@@ -181,14 +203,16 @@ describe('public job detail (/vagas/:id)', () => {
   })
 
   it('shows the shift and the stipend of the job, or says they are not informed', async () => {
-    vi.mocked(publicJobApi.get).mockResolvedValue(detail({ shift: 'FULL_TIME', salaryMin: 1500, salaryMax: null }) as never)
+    vi.mocked(publicJobApi.get).mockResolvedValue(detail({ shift: 'FULL_TIME', salaryMin: 1500, salaryMax: null, durationMonths: 12 }) as never)
     const { wrapper } = await mountVisitor(`/vagas/${ID}`)
+    expect(wrapper.text()).toContain('Duração: 12 meses')
     expect(wrapper.text()).toContain('Turno: Integral')
     expect(wrapper.text()).toContain('a partir de R$ 1.500,00')
     vi.mocked(publicJobApi.get).mockResolvedValue(detail() as never)
     const other = await mountVisitor(`/vagas/${ID}`)
     expect(other.wrapper.text()).toContain('Turno: Não informado')
     expect(other.wrapper.text()).toContain('Bolsa: A combinar')
+    expect(other.wrapper.text()).toContain('Duração: Não informada')
   })
 
   it('sends a visitor who wants to apply to login, keeping the job', async () => {
