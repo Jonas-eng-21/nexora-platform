@@ -21,6 +21,7 @@ ENV NGINX_ENVSUBST_FILTER=NEXORA_ \
     NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx/conf.d \
     NEXORA_DOMAIN=localhost \
     NEXORA_AUTH_RATE=20r/m \
+    NEXORA_PUBLIC_RATE=240r/m \
     NEXORA_HSTS=
 COPY nginx/default.conf.template nginx/security-headers.inc.template /etc/nginx/templates/
 COPY nginx/api-proxy.conf /etc/nginx/snippets/api-proxy.conf

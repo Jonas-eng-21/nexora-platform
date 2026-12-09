@@ -121,6 +121,8 @@ services:
       NEXORA_HSTS: ${HSTS_VALUE:-}
       # Limite de tentativas de login/cadastro por IP (rajada de 20 além da taxa).
       NEXORA_AUTH_RATE: ${AUTH_RATE_LIMIT:-20r/m}
+      # Limite de leituras do catálogo público (/api/v1/public/) por IP (rajada de 60 além da taxa).
+      NEXORA_PUBLIC_RATE: ${PUBLIC_RATE_LIMIT:-240r/m}
     ports:
       # WEB_BIND_ADDRESS=127.0.0.1 serve para testar localmente sem expor na rede.
       - "${WEB_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
